@@ -1,18 +1,20 @@
 import { Activity, Check, Cpu, Database, FileClock, RefreshCw, ShieldCheck, Upload, Users, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import Evaluation from "./Evaluation";
 import { Empty, ErrorNote, Panel, Spinner, Stat, StatusPill, Tabs } from "../components/ui";
 import UploadDropzone from "../components/UploadDropzone";
 import { api } from "../lib/api";
 import { DOC_TYPE_LABEL, fmtBytes, fmtDateTime } from "../lib/format";
 
 export default function Admin() {
-  const [tab, setTab] = useState<"overview" | "approvals" | "repository" | "users" | "audit" | "bridge">("overview");
+  const [tab, setTab] = useState<"overview" | "evaluation" | "approvals" | "repository" | "users" | "audit" | "bridge">("overview");
   return (
     <div className="space-y-6">
       <div><div className="eyebrow">Administration</div><h1 className="mt-1 font-display text-4xl">Control room</h1></div>
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: "overview", label: "Models & usage" }, { id: "approvals", label: "Approvals" }, { id: "repository", label: "Repository" }, { id: "users", label: "Users" }, { id: "audit", label: "Audit log" }, { id: "bridge", label: "Bridge verification" }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: "overview", label: "Models & usage" }, { id: "evaluation", label: "AI evaluation" }, { id: "approvals", label: "Approvals" }, { id: "repository", label: "Repository" }, { id: "users", label: "Users" }, { id: "audit", label: "Audit log" }, { id: "bridge", label: "Bridge verification" }]} />
       {tab === "overview" && <Overview />}
+      {tab === "evaluation" && <Evaluation />}
       {tab === "approvals" && <Approvals />}
       {tab === "repository" && <Repository />}
       {tab === "users" && <UsersTab />}
@@ -48,7 +50,7 @@ function Overview() {
               <tr><td className="py-2 text-mist">Embeddings</td><td className="py-2 font-mono text-xs">{h.embedder.model}<div className="text-dim">{h.embedder.device}</div></td><td className="py-2 text-right">{h.embedder.loaded ? <span className="text-verdict">loaded</span> : <span className="text-dim">lazy</span>}</td></tr>
               <tr><td className="py-2 text-mist">Reranker</td><td className="py-2 font-mono text-xs">{h.reranker.model}</td><td className="py-2 text-right">{h.reranker.error ? <span className="text-alarm" title={h.reranker.error}>error</span> : h.reranker.loaded ? <span className="text-verdict">loaded</span> : <span className="text-dim">lazy</span>}</td></tr>
               <tr><td className="py-2 text-mist">Legal NER</td><td className="py-2 font-mono text-xs">{h.ner.model ?? "en_legal_ner_trf"}</td><td className="py-2 text-right">{ok(!!h.ner.ok)}</td></tr>
-              <tr><td className="py-2 text-mist">OCR</td><td className="py-2 font-mono text-xs">tesseract · {h.ocr.languages?.filter((l: string) => ["eng", "kan"].includes(l)).join("+") || "—"}</td><td className="py-2 text-right">{ok(h.ocr.tesseract)}</td></tr>
+              <tr><td className="py-2 text-mist">OCR</td><td className="py-2 font-mono text-xs">{h.ocr.primary ?? "none"}{h.ocr.paddleocr ? " · en + kn (PP-OCRv5 / v3)" : ""}{h.ocr.tesseract ? ` · tesseract ${h.ocr.tesseract_languages?.join("+")}` : ""}</td><td className="py-2 text-right">{ok(!!h.ocr.available)}</td></tr>
               <tr><td className="py-2 text-mist">GPU</td><td className="py-2 font-mono text-xs">{h.gpu?.name ?? "—"}</td><td className="py-2 text-right text-xs">{h.gpu?.vram_free_mb != null ? `${h.gpu.vram_free_mb} / ${h.gpu.vram_total_mb} MB free` : "—"}</td></tr>
             </tbody></table>
           )}
@@ -203,7 +205,7 @@ function BridgeAdmin() {
         <div className="scroll-thin max-h-[560px] overflow-auto"><table className="w-full text-sm"><tbody className="divide-y divide-white/5">{rows.map((m, i) => (
           <tr key={i} className="cursor-pointer hover:bg-white/[0.02]" onClick={() => setF({ old: m.old, new: m.new ?? "", subject: m.subject, note: "" })}>
             <td className="px-5 py-2 font-mono text-xs">{m.old}</td><td className="font-mono text-xs text-gold-soft">{m.new ?? "—"}</td><td className="text-xs text-mist">{m.subject}</td>
-            <td className="pr-5 text-xs">{m.verified ? <span className="text-verdict">verified</span> : <span className="text-caution">seed</span>}</td></tr>
+            <td className="pr-5 text-xs">{m.verified ? <span className="text-verdict">verified</span> : m.source_check ? <span className="text-gold" title={m.source_check.name}>source-checked</span> : <span className="text-caution">seed</span>}</td></tr>
         ))}</tbody></table></div>
       </Panel>
     </div>

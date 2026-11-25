@@ -24,7 +24,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-paddle = ["paddleocr>=2.8", "paddlepaddle>=2.6"]
+paddle = ["paddleocr>=3.0", "paddlepaddle>=3.0"]
 dev = ["pytest>=8", "reportlab>=4.2"]
 
 [tool.uv]

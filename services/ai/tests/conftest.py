@@ -23,6 +23,19 @@ Date of report: 14/08/2024
 following a land dispute. The injured was taken to the District Hospital where he was declared dead.
 """
 
+SYNTHETIC_CHARGE_SHEET = """FINAL REPORT / CHARGE SHEET
+(Under Section 193 of the BNSS) — SYNTHETIC TEST FIXTURE, NOT A REAL CASE
+Police Station: Test Nagar   FIR No. 112/2024   Date: 30/10/2024
+Investigating Officer: Inspector A. Rao
+Accused No. 1: Suresh, aged 34, charged under Section 103(1) and Section 3(5) of the Bharatiya Nyaya Sanhita, 2023.
+Accused No. 2: Mahesh, aged 29, charged under Section 103(1) and Section 3(5) of the Bharatiya Nyaya Sanhita, 2023.
+Evidence collected: iron rod recovered at the instance of Accused No. 1 under a seizure mahazar dated 16/08/2024;
+post-mortem report stating death due to head injury; CCTV footage from the bus stand.
+List of witnesses: CW-1 complainant Ramesh Kumar; CW-2 eyewitness shopkeeper; CW-3 doctor who conducted the post-mortem.
+Investigation findings: the accused assaulted the deceased over a land dispute. No independent witness supports
+the presence of Accused No. 2 at the scene; his name appears only in the complainant's statement.
+"""
+
 SYNTHETIC_JUDGMENT_PAGES = [
     """IN THE HIGH COURT OF TESTLAND AT TESTPUR
 SYNTHETIC TEST FIXTURE — NOT A REAL JUDGMENT

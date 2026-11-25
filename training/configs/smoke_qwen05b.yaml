@@ -1,0 +1,17 @@
+# Pipeline smoke test: proves data → QLoRA → adapter → eval → registry works on this GPU.
+# Tiny base model and tiny data: NOT a production model.
+run_name: smoke-qwen05b-qlora
+base_model: Qwen/Qwen2.5-0.5B-Instruct
+method: qlora
+data_dir: data/processed/v1
+epochs: 3
+batch_size: 1
+grad_accum: 4
+lr: 2.0e-4
+max_length: 768
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+target_modules: all-linear
+logging_steps: 2
+seed: 13

@@ -31,4 +31,6 @@ export const config = {
   maxUploadMb: Number(process.env.MAX_UPLOAD_MB ?? 40),
   clamscanPath: process.env.CLAMSCAN_PATH ?? "",
   retentionDays: Number(process.env.RETENTION_DAYS ?? 0), // 0 = keep forever
+  serveWeb: (process.env.SERVE_WEB ?? (process.env.NODE_ENV === "production" ? "1" : "0")) === "1",
+  bindHost: process.env.API_HOST ?? "127.0.0.1",
 };

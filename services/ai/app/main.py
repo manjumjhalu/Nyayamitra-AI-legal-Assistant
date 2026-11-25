@@ -64,7 +64,7 @@ async def health():
         "embedder": {"model": s.embed_model, "device": s.embed_device, "loaded": embedder.is_loaded()},
         "reranker": {"model": s.rerank_model, **reranker.status()},
         "ner": {"url": s.ner_service_url, **(await ner_client.ner_health())},
-        "ocr": {"tesseract": ocr.available(), "languages": ocr.installed_languages()},
+        "ocr": ocr.status(),
         "vectors": vector.stats(),
         "gpu": gpu,
         "jobs": {"queued_or_running": sum(1 for j in ingest.JOBS.values() if j.status in ("queued", "running"))},
@@ -87,12 +87,13 @@ async def ingest_document(
     mask_names: bool = Form(False),
     force_ocr: bool = Form(False),
     approved: bool = Form(False),
+    ocr_lang: Literal["auto", "en", "kn"] = Form("auto"),
 ):
     data = await file.read()
     job = ingest.submit(ingest.IngestRequest(
         doc_id=doc_id, repo=repo, org_id=org_id, owner_id=owner_id, case_id=case_id, title=title,
         filename=file.filename or "document", data=data, source=source, court=court, year=year,
-        mask_names=mask_names, force_ocr=force_ocr, approved=approved,
+        mask_names=mask_names, force_ocr=force_ocr, approved=approved, ocr_lang=ocr_lang,
     ))
     invalidate_bm25()
     return {"job_id": job.id, "status": job.status}
@@ -359,6 +360,53 @@ async def draft(body: DraftIn):
                     "page_start": h["meta"].get("page_start")} for i, h in enumerate(kept)]
     out = await analysis.draft(body.kind, body.instructions, context, body.model)
     return {**out, "sources": sources}
+
+
+# ------------------------------------------------------------------ evaluation
+EVAL_DIR = __import__("pathlib").Path(__file__).resolve().parent.parent / "eval" / "datasets"
+
+
+@app.get("/eval/datasets", dependencies=auth)
+async def eval_datasets():
+    out = []
+    for p in sorted(EVAL_DIR.glob("*.json")):
+        d = json.loads(p.read_text(encoding="utf-8"))
+        out.append({"name": d["name"], "description": d.get("description"), "document_hint": d.get("document_hint"),
+                    "items": len(d["items"]), "unanswerable": sum(1 for i in d["items"] if not i.get("answerable", True))})
+    return {"datasets": out}
+
+
+class EvalIn(BaseModel):
+    dataset: str | None = None
+    items: list[dict] | None = None
+    doc_id: str
+    scope: ScopeIn
+    mode: Literal["retrieval", "rag"] = "retrieval"
+    rerank: bool = True
+    model: str | None = None
+
+
+@app.post("/eval/run", dependencies=auth)
+async def eval_run(body: EvalIn):
+    from .eval import metrics
+
+    items = body.items
+    if body.dataset:
+        p = EVAL_DIR / f"{body.dataset}.json"
+        if not p.exists() or p.parent != EVAL_DIR:
+            raise HTTPException(404, "dataset not found")
+        items = json.loads(p.read_text(encoding="utf-8"))["items"]
+    if not items:
+        raise HTTPException(400, "no evaluation items")
+    items = [{**it, "doc_id": it.get("doc_id") or body.doc_id} for it in items]
+    scope = body.scope.to_scope()
+    t0 = time.time()
+    if body.mode == "retrieval":
+        res = metrics.run_retrieval(items, scope, use_rerank=body.rerank)
+    else:
+        res = await metrics.run_rag(items, scope, body.model)
+    res["summary"]["duration_s"] = round(time.time() - t0, 1)
+    return {"mode": body.mode, "dataset": body.dataset, **res}
 
 
 @app.post("/models/unload", dependencies=auth)

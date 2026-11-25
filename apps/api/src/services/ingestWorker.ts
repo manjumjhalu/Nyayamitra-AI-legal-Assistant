@@ -59,6 +59,8 @@ async function processOne(doc: any) {
         court: doc.court,
         year: doc.year,
         mask_names: doc.maskNames,
+        ocr_lang: doc.ocrLang ?? "auto",
+        force_ocr: doc.forceOcr ?? false,
         approved: doc.repo === "public" ? doc.approval === "approved" : false,
       },
       buf,

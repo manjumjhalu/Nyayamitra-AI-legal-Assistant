@@ -1,0 +1,19 @@
+{
+  "name": "synthetic_judgment",
+  "description": "Hand-labelled questions for data/samples/synthetic_judgment_TEST.pdf (a SYNTHETIC test judgment). Expected pages were checked against the PDF. Two questions are deliberately unanswerable from the document.",
+  "document_hint": "synthetic_judgment_TEST",
+  "items": [
+    {"q": "Under which provision was the petition filed?", "pages": [1], "answerable": true},
+    {"q": "What offences are the proceedings in C.C. No. 77 of 2022 registered for?", "pages": [1], "answerable": true},
+    {"q": "What did the petitioner contend about the allegations?", "pages": [1], "answerable": true},
+    {"q": "Which precedent did the petitioner rely on?", "pages": [1], "answerable": true},
+    {"q": "What was the respondent State's contention regarding the charge sheet?", "pages": [2], "answerable": true},
+    {"q": "What presumption under the Evidence Act was invoked?", "pages": [2], "answerable": true},
+    {"q": "What point for consideration did the court frame?", "pages": [2], "answerable": true},
+    {"q": "Why can disputed questions of fact not be decided in this petition?", "pages": [2], "answerable": true},
+    {"q": "What was the final decision of the court?", "pages": [3], "answerable": true},
+    {"q": "What direction was given to the trial court?", "pages": [3], "answerable": true},
+    {"q": "What sentence was imposed on the accused for murder?", "pages": [], "answerable": false},
+    {"q": "What is the maximum punishment under Section 420 IPC?", "pages": [], "answerable": false}
+  ]
+}

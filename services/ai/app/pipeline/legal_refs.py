@@ -52,7 +52,7 @@ STATUTES: dict[str, tuple[str, str]] = {
 }
 
 _SEC_TOKEN = r"\d{1,4}(?:\s?-?\s?(?-i:[A-Z]{1,2})(?![A-Za-z]))?(?:\s?\(\s?[0-9a-zA-Z]{1,4}\s?\))*"
-_SEC_LIST = rf"{_SEC_TOKEN}(?:\s*(?:,|/|&|and|r/w|read\s+with|r\.w\.|to)\s*{_SEC_TOKEN})*"
+_SEC_LIST = rf"{_SEC_TOKEN}(?:\s*(?:,|/|&|and|r/w|read\s+with|r\.w\.|to)\s*(?:(?:Sections?|Secs?\.?|S\.)\s*)?{_SEC_TOKEN})*"
 _SEC_PREFIX = r"(?:Sections?|Secs?\.?|Ss\.|S\.|u/s\.?|U/S\.?|u/ss\.?|under\s+sections?)"
 _STATUTE_ALT = "|".join(f"(?P<{code}>{rx})" for code, (_, rx) in STATUTES.items())
 

@@ -136,7 +136,8 @@ function BridgeTab() {
         {res && (res.results.length === 0 ? <p className="mt-4 text-sm text-mist">No mapping in the table for “{res.query}”.</p> : (
           <ul className="mt-4 space-y-2">{res.results.map((r: any, i: number) => (
             <li key={i} className="rounded-xl border hairline p-3"><div className="font-mono text-gold-soft">{r.old} → {r.new ?? "no equivalent"}</div><div className="text-sm text-mist">{r.subject}</div>
-              {!r.verified && <div className="mt-1 text-xs text-caution">Seed mapping. Verify against the official Gazette tables before relying on it.</div>}</li>
+              {r.source_check && <div className="mt-1 text-xs text-verdict">Cross-checked: <a className="underline" href={r.source_check.url} target="_blank" rel="noreferrer">{r.source_check.name}</a></div>}
+              {!r.verified && <div className="mt-1 text-xs text-caution">Not yet verified by an administrator against the Gazette.</div>}</li>
           ))}</ul>
         ))}
         {all && <p className="mt-4 text-xs leading-relaxed text-dim">{all.meta?.status} {all.meta?.note}</p>}
@@ -145,7 +146,7 @@ function BridgeTab() {
         <div className="scroll-thin max-h-[560px] overflow-auto">
           <table className="w-full text-sm"><thead className="sticky top-0 bg-graphite"><tr className="text-left text-xs text-dim"><th className="px-5 py-2">Old</th><th className="py-2">New</th><th className="py-2 pr-5">Subject</th></tr></thead>
             <tbody className="divide-y divide-white/5">{all?.mappings?.map((m: any, i: number) => (
-              <tr key={i}><td className="px-5 py-2 font-mono text-xs">{m.old}</td><td className="py-2 font-mono text-xs text-gold-soft">{m.new ?? "—"}</td><td className="py-2 pr-5 text-xs text-mist">{m.subject}{m.verified && <span className="ml-1 text-verdict">✓</span>}</td></tr>
+              <tr key={i}><td className="px-5 py-2 font-mono text-xs">{m.old}</td><td className="py-2 font-mono text-xs text-gold-soft">{m.new ?? "—"}</td><td className="py-2 pr-5 text-xs text-mist">{m.subject}{m.verified ? <span className="ml-1 text-verdict" title="Admin-verified">✓✓</span> : m.source_check ? <span className="ml-1 text-verdict" title={`Cross-checked: ${m.source_check.name}`}>✓</span> : null}</td></tr>
             ))}</tbody></table>
         </div>
       </Panel>

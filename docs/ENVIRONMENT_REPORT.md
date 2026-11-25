@@ -24,8 +24,8 @@ Inspected: 2026-11-25 on the target laptop.
 | Git | 2.55.0 | OK |
 | Ollama | 0.40.2 | Installed; server started on demand |
 | Docker | 29.9.2 (daemon off) | Not required |
-| MongoDB | — | Installed via `winget install MongoDB.Server` |
-| Tesseract OCR | — | Installed via `winget install UB-Mannheim.TesseractOCR` |
+| MongoDB | 9.0.8 portable (`tools/mongodb`) | The winget install hung on UAC; the official zip runs without admin |
+| OCR | PaddleOCR 3.4 / paddlepaddle 3.3 (pip) | Primary engine, no admin rights. Tesseract not installed (its winget installer needs UAC) |
 
 ## Models already on disk
 

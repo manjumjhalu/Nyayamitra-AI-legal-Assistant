@@ -85,7 +85,7 @@ def is_pdf(data: bytes) -> bool:
     return data[:5] == b"%PDF-"
 
 
-def extract_pdf(data: bytes, force_ocr: bool = False) -> ExtractionResult:
+def extract_pdf(data: bytes, force_ocr: bool = False, ocr_lang: str = "auto") -> ExtractionResult:
     s = get_settings()
     t0 = time.perf_counter()
     doc = fitz.open(stream=data, filetype="pdf")
@@ -101,7 +101,7 @@ def extract_pdf(data: bytes, force_ocr: bool = False) -> ExtractionResult:
         if needs_ocr and ocr.available():
             pix = page.get_pixmap(dpi=s.ocr_dpi)
             img_bytes = pix.tobytes("png")
-            o = ocr.ocr_image(io.BytesIO(img_bytes))
+            o = ocr.ocr_image(io.BytesIO(img_bytes), ocr_lang)
             if len(o.text.strip()) > len(text):
                 ocr_pages += 1
                 ocr_text = _clean(o.text)
@@ -137,12 +137,12 @@ def extract_pdf(data: bytes, force_ocr: bool = False) -> ExtractionResult:
     return result
 
 
-def extract_image(data: bytes) -> ExtractionResult:
+def extract_image(data: bytes, ocr_lang: str = "auto") -> ExtractionResult:
     """Single scanned image (JPG/PNG/TIFF) → one OCR page."""
     t0 = time.perf_counter()
     if not ocr.available():
-        raise RuntimeError("OCR engine not available; install Tesseract")
-    o = ocr.ocr_image(io.BytesIO(data))
+        raise RuntimeError("OCR engine not available; install the paddle extra or Tesseract")
+    o = ocr.ocr_image(io.BytesIO(data), ocr_lang)
     text = _clean(o.text)
     page = PageResult(
         page=1,

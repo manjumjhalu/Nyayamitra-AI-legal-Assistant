@@ -55,3 +55,22 @@ def test_chunking_keeps_pages_and_sections(judgment_pdf):
     assert chunks[0].page_start == 1
     assert any(c.section.startswith("ORDER") and c.page_start == 3 for c in chunks)
     assert any("POINTS FOR CONSIDERATION" in c.section for c in chunks)
+
+
+def test_repeated_section_word_in_list():
+    t = "Offence: Section 103(1) and Section 3(5) of the Bharatiya Nyaya Sanhita, 2023; Sections 323, Sec. 324 and S. 506 IPC"
+    keys = {r.key() for r in legal_refs.extract_sections(t)}
+    assert {"BNS 103(1)", "BNS 3(5)", "IPC 323", "IPC 324", "IPC 506"} <= keys
+
+
+def test_analysis_grounding_fills_pages_and_flags_inventions():
+    from app.rag.analysis import _ground
+
+    chunks = {"documents": ["Evidence: iron rod recovered under seizure mahazar.", "Post-mortem report states death due to head injury."],
+              "metadatas": [{"page_start": 1, "page_end": 1}, {"page_start": 2, "page_end": 2}]}
+    data = {"evidence": [{"item": "post-mortem report stating death due to head injury", "pages": None},
+                         {"item": "DNA report matching the accused's blood group", "pages": [9]}]}
+    st = _ground(data, chunks, [0, 1])
+    assert data["evidence"][0]["pages"] == [2] and data["evidence"][0]["verified"] is True
+    assert data["evidence"][1]["verified"] is False
+    assert st == {"items": 2, "verified": 1}

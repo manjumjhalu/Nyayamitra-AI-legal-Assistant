@@ -12,7 +12,7 @@ with an Indian-legal embedding model, and answers questions **only from retrieve
 |---|---|
 | Frontend | React 19 · TypeScript · Vite · Tailwind v4 · Three.js / React Three Fiber · Framer Motion · pdf.js |
 | API | Node 24 · Express 5 · Mongoose 9 · zod · JWT + rotating refresh cookies · AES-256-GCM storage |
-| AI service | Python 3.11 · FastAPI · PyMuPDF · Tesseract · sentence-transformers · ChromaDB · rank-bm25 · LangChain text splitters |
+| AI service | Python 3.11 · FastAPI · PyMuPDF · PaddleOCR (en + kn; Tesseract optional) · sentence-transformers · ChromaDB · rank-bm25 · LangChain text splitters |
 | Legal NER | Python 3.10 · spaCy 3.2 · OpenNyAI `en_legal_ner_trf` (isolated service) |
 | LLM | Ollama · `llama3.1:latest` (Llama 3.1 8B Instruct Q4_K_M), fallback `qwen3.5:4b` |
 | Embeddings | `bhavyagiri/InLegal-Sbert` (768-d, built on `law-ai/InLegalBERT`) |
@@ -20,14 +20,15 @@ with an Indian-legal embedding model, and answers questions **only from retrieve
 | Data | MongoDB 9 (portable, `tools/mongodb`) · ChromaDB (`data/chroma`) |
 
 Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Hardware/model verification: [docs/ENVIRONMENT_REPORT.md](docs/ENVIRONMENT_REPORT.md) ·
-Progress: [docs/CHECKLIST.md](docs/CHECKLIST.md) · Test results: [docs/TESTING.md](docs/TESTING.md)
+Progress: [docs/CHECKLIST.md](docs/CHECKLIST.md) · Test & evaluation results: [docs/TESTING.md](docs/TESTING.md) ·
+Deployment: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) · Fine-tuning: [training/README.md](training/README.md)
 
 ```
 apps/web        React frontend (5173)
 apps/api        Node API: auth, RBAC, cases, uploads, chat/RAG proxy, admin, audit (4000)
 services/ai     FastAPI AI service: ingestion pipeline, retrieval, RAG, analysis (127.0.0.1:8000)
 services/ner    OpenNyAI legal NER worker (127.0.0.1:8010)
-training/       (Phase 11) dataset prep + QLoRA pipeline
+training/       dataset prep, QLoRA fine-tuning, evaluation, model registry (separate venv)
 scripts/        setup / dev / e2e PowerShell + Node scripts
 data/           storage (encrypted originals), chroma, db, logs, samples (gitignored)
 ```
@@ -45,7 +46,11 @@ powershell -ExecutionPolicy Bypass -File scripts\setup-mongodb.ps1
 ```
 
 ```powershell
-uv sync --project services\ai --extra dev
+uv sync --project services\ai --extra dev --extra paddle
+```
+
+```powershell
+uv sync --project training --extra dev
 ```
 
 ```powershell
@@ -60,19 +65,24 @@ npm --prefix apps\api install; npm --prefix apps\web install
 npm --prefix apps\api run seed   # writes local admin/advocate logins to data\DEV_CREDENTIALS.local.md
 ```
 
-Optional, for scanned documents (needs an admin prompt): install Tesseract with Kannada data.
-
-```powershell
-winget install --id UB-Mannheim.TesseractOCR -e
-```
+OCR uses PaddleOCR from the `paddle` extra (no admin rights; English and Kannada models download on first use).
+Tesseract is an optional fallback; installing it needs an admin prompt (`winget install --id UB-Mannheim.TesseractOCR -e`).
 
 ## Run
+
+Development (hot reload, http://localhost:5173):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\dev.ps1
 ```
 
-Then open http://localhost:5173. Health of the whole stack: http://localhost:4000/api/health
+Production mode (one port, http://localhost:4000):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\start-prod.ps1
+```
+
+Stop with `scripts\stop.ps1`, back up with `scripts\backup.ps1`. Health of the whole stack: http://localhost:4000/api/health
 
 ## Tests
 
@@ -82,6 +92,16 @@ services\ai\.venv\Scripts\python -m pytest services\ai\tests -q
 
 ```powershell
 npm --prefix apps\api test
+```
+
+```powershell
+training\.venv\Scripts\python -m pytest training\tests -q
+```
+
+Retrieval and RAG benchmarks (also in Admin → AI evaluation):
+
+```powershell
+node scripts\run-eval.mjs rag
 ```
 
 End-to-end milestone (register → case → upload → pipeline → cited answer), against the running stack:

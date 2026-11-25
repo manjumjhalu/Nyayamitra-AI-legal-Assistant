@@ -91,7 +91,8 @@ def test_relative_evidence_gate():
     hits = [{"rerank": -4.6}, {"rerank": -4.9}, {"rerank": -6.3}, {"rerank": -9.4}]
     assert len(filter_relevant(hits)) == 3  # compound question: relevant passages kept
     assert len(filter_relevant([{"rerank": -0.6}, {"rerank": -9.7}])) == 1
-    assert filter_relevant([{"rerank": -10.5}, {"rerank": -11.0}]) == []  # nothing relevant → abstain
+    assert filter_relevant([{"rerank": -12.5}, {"rerank": -13.0}]) == []  # extreme irrelevance → abstain
+    assert len(filter_relevant([{"rerank": -9.6}, {"rerank": -10.3}])) == 2  # low-but-real evidence is kept
 
 
 def test_abstention_is_not_scored_as_hallucination():
@@ -107,3 +108,11 @@ def test_partial_refusal_not_penalised():
          "The available sources do not contain sufficient information to answer this part: what is the punishment under Section 302 IPC?")
     v = verify_answer(a, src)
     assert v["unsupported_sections"] == [] and v["groundedness"] == 1.0 and not v["warnings"]
+
+
+def test_partial_refusal_and_wrapped_citations():
+    src = [{"text": "The complainant invokes Section 103(1) and Section 3(5) of the Bharatiya Nyaya Sanhita, 2023."}]
+    a = ("The complainant invokes Section 103(1) and Section 3(5) of the Bharatiya Nyaya Sanhita\n[S1]\n"
+         "The available sources do not contain sufficient information to answer whether bail was granted.")
+    v = verify_answer(a, src)
+    assert v["refused"] is False and v["partial_refusal"] is True and v["groundedness"] == 1.0

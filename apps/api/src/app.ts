@@ -1,8 +1,10 @@
+import fs from "node:fs";
+import path from "node:path";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
-import { config } from "./config.js";
+import { config, ROOT_DIR } from "./config.js";
 import { requireAuth } from "./middleware/auth.js";
 import { apiLimiter, asyncH, errorHandler } from "./middleware/common.js";
 import { Case, Doc, Conversation, Message, AuditLog, Types } from "./models/index.js";
@@ -19,7 +21,24 @@ export function createApp() {
   const app = express();
   app.set("trust proxy", "loopback");
   app.disable("x-powered-by");
-  app.use(helmet({ crossOriginResourcePolicy: { policy: "same-site" } }));
+  app.use(helmet({
+    crossOriginResourcePolicy: { policy: "same-site" },
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"], // framer-motion / R3F set inline styles
+        fontSrc: ["'self'", "https://fonts.gstatic.com"],
+        imgSrc: ["'self'", "data:", "blob:"],
+        workerSrc: ["'self'", "blob:"], // pdf.js worker
+        connectSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        frameAncestors: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+      },
+    },
+  }));
   app.use(cors({ origin: config.webOrigins, credentials: true }));
   app.use(express.json({ limit: "2mb" }));
   app.use(cookieParser());
@@ -67,6 +86,19 @@ export function createApp() {
   }));
 
   app.use("/api", (_req, res) => res.status(404).json({ error: "not found" }));
+
+  // Production: serve the built frontend from the same origin (single port, no CORS needed).
+  if (config.serveWeb) {
+    const dist = path.resolve(ROOT_DIR, "apps", "web", "dist");
+    if (fs.existsSync(path.join(dist, "index.html"))) {
+      app.use(express.static(dist, { index: false, maxAge: "7d", immutable: true, setHeaders: (res, p) => {
+        if (p.endsWith(".html")) res.setHeader("cache-control", "no-cache");
+      } }));
+      app.get(/^\/(?!api\/).*/, (_req, res) => res.setHeader("cache-control", "no-cache").sendFile(path.join(dist, "index.html")));
+    } else {
+      console.warn(`SERVE_WEB is on but ${dist} has no build; run: npm --prefix apps/web run build`);
+    }
+  }
   app.use(errorHandler);
   return app;
 }

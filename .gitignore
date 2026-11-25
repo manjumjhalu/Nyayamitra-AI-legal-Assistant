@@ -18,3 +18,6 @@ data/wheels/
 tools/
 data/db/
 data/DEV_CREDENTIALS.local.md
+backups/
+training/data/processed/
+training/data/curated/synthetic_provisions.jsonl

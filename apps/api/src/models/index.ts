@@ -90,6 +90,8 @@ const documentSchema = new Schema(
     approvedAt: Date,
     rejectionReason: String,
     maskNames: { type: Boolean, default: false },
+    ocrLang: { type: String, enum: ["auto", "en", "kn"], default: "auto" },
+    forceOcr: { type: Boolean, default: false },
     pageCount: Number,
     ocrPages: Number,
     pages: [Schema.Types.Mixed],
@@ -232,6 +234,20 @@ const auditSchema = new Schema(
   { timestamps: false },
 );
 
+const evaluationSchema = new Schema(
+  {
+    mode: { type: String, enum: ["retrieval", "rag"], required: true },
+    dataset: String,
+    documentId: { type: ObjectId, ref: "Document" },
+    documentTitle: String,
+    summary: Schema.Types.Mixed,
+    rows: [Schema.Types.Mixed],
+    config: Schema.Types.Mixed,
+    createdBy: { type: ObjectId, ref: "User" },
+  },
+  opts,
+);
+
 const bridgeOverrideSchema = new Schema(
   {
     old: String,
@@ -256,6 +272,7 @@ export const LegalEntity = mongoose.model("LegalEntity", legalEntitySchema, "leg
 export const ModelVersion = mongoose.model("ModelVersion", modelVersionSchema, "model_versions");
 export const TrainingJob = mongoose.model("TrainingJob", trainingJobSchema, "training_jobs");
 export const AuditLog = mongoose.model("AuditLog", auditSchema, "audit_logs");
+export const Evaluation = mongoose.model("Evaluation", evaluationSchema, "evaluations");
 export const BridgeOverride = mongoose.model("BridgeOverride", bridgeOverrideSchema, "bridge_overrides");
 
 export type UserDoc = InferSchemaType<typeof userSchema> & { _id: Types.ObjectId };

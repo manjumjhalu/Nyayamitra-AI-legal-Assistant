@@ -109,6 +109,41 @@ def _parse_json(text: str) -> dict:
         raise
 
 
+_TOK = re.compile(r"[a-z0-9]{3,}")
+
+
+def _ground(data, chunks: dict, idx: list[int]):
+    """Post-check every item that carries a "pages" field: find the excerpt with the highest token
+    overlap, overwrite pages with that excerpt's real page range, and mark the item verified only if
+    most of its words actually occur in the source. Catches both missing and invented page numbers."""
+    excerpts = [(set(_TOK.findall(chunks["documents"][i].lower())), chunks["metadatas"][i]) for i in idx]
+    stats = {"items": 0, "verified": 0}
+
+    def text_of(d: dict) -> str:
+        return " ".join(str(v) for k, v in d.items() if k not in ("pages", "verified") and isinstance(v, (str, int, float)))
+
+    def walk(o):
+        if isinstance(o, list):
+            for x in o:
+                walk(x)
+        elif isinstance(o, dict):
+            if "pages" in o:
+                toks = set(_TOK.findall(text_of(o).lower()))
+                if toks:
+                    best, meta = max(((len(toks & ex) / len(toks), m) for ex, m in excerpts), key=lambda t: t[0], default=(0, None))
+                    stats["items"] += 1
+                    o["verified"] = best >= 0.6
+                    stats["verified"] += int(o["verified"])
+                    if meta is not None and best >= 0.3:
+                        o["pages"] = list(range(meta["page_start"], meta["page_end"] + 1))
+            for k, v in o.items():
+                if k != "pages":
+                    walk(v)
+
+    walk(data)
+    return stats
+
+
 async def analyze(doc_id: str, repo: str, org_id: str | None, kind: str, model: str | None = None) -> dict:
     if kind not in SCHEMAS:
         raise ValueError(f"kind must be one of {list(SCHEMAS)}")
@@ -126,7 +161,9 @@ async def analyze(doc_id: str, repo: str, org_id: str | None, kind: str, model: 
         parse_ok = True
     except Exception:
         data, parse_ok = {"raw": out["text"]}, False
+    grounding = _ground(data, chunks, idx) if parse_ok else None
     return {
+        "grounding": grounding,
         "kind": kind,
         "data": data,
         "parse_ok": parse_ok,

@@ -43,7 +43,7 @@ service is down, the pipeline degrades to rule-based legal entity extraction and
 ```
 upload (Node: validate type/size/magic bytes, SHA-256, dedupe, store under data/storage/<org>/)
   → POST /ingest  (Node → AI, background job; status polled/streamed)
-  → PyMuPDF text per page ──(page has < N chars?)──▶ OCR page image (Tesseract eng+kan; PaddleOCR optional)
+  → PyMuPDF text per page ──(page has < N chars?)──▶ OCR page image (PaddleOCR en/kn, auto-selected; Tesseract fallback)
   → language detection per page (en / kn / mixed)
   → PII detection + masking (Aadhaar, PAN, phone, email, bank a/c, IFSC, vehicle no., addresses*, names via NER)
   → legal NER (OpenNyAI service; regex fallback)

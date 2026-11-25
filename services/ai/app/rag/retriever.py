@@ -132,7 +132,10 @@ def retrieve(query: str, scope: Scope, top_k: int = 6, candidate_k: int = 30, us
     }
 
 
-RERANK_FLOOR = -8.0      # best passage below this → treat as "no relevant evidence"
+# Evaluation (docs/TESTING.md) showed ms-marco logits on legal text do NOT separate answerable from
+# unanswerable questions (an unanswerable query scored -5.5, an answerable one -9.6). So the floor only
+# removes extreme irrelevance; abstention is enforced by the prompt + post-generation verifier.
+RERANK_FLOOR = -11.5     # best passage below this → treat as "no relevant evidence"
 RERANK_WINDOW = 3.0      # keep passages within this many logits of the best one
 
 

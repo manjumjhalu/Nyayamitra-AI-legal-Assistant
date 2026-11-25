@@ -1,0 +1,14 @@
+{
+  "name": "synthetic_fir",
+  "description": "Hand-labelled questions for data/samples/synthetic_fir_TEST.pdf (a SYNTHETIC one-page FIR). Two questions are deliberately unanswerable.",
+  "document_hint": "synthetic_fir_TEST",
+  "items": [
+    {"q": "What is the FIR number and police station?", "pages": [1], "answerable": true},
+    {"q": "When and where did the occurrence take place?", "pages": [1], "answerable": true},
+    {"q": "Which sections of the BNS are invoked?", "pages": [1], "answerable": true},
+    {"q": "What weapon was used in the attack?", "pages": [1], "answerable": true},
+    {"q": "What was the motive for the attack?", "pages": [1], "answerable": true},
+    {"q": "Has the accused been granted bail?", "pages": [], "answerable": false},
+    {"q": "What did the post-mortem report conclude?", "pages": [], "answerable": false}
+  ]
+}

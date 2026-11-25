@@ -67,15 +67,32 @@ def _history_messages(history: list[dict] | None, max_tokens: int = 500) -> list
     return list(reversed(out))
 
 
-def build_messages(question: str, context: str, history: list[dict] | None) -> list[dict]:
+def build_messages(question: str, context: str, history: list[dict] | None, n_sources: int = 0) -> list[dict]:
+    valid = "[S1]" if n_sources == 1 else f"[S1] to [S{n_sources}]"
     user = (f"SOURCES:\n{context}\n\n---\nQUESTION: {question}\n\n"
-            "Answer using only the SOURCES above, citing [S#] after each claim.")
+            f"Answer using only the SOURCES above, citing {valid} after each claim. There are exactly {n_sources} "
+            "source(s); never cite a number that is not listed. If the sources do not answer the question, say so.")
     return [{"role": "system", "content": SYSTEM_PROMPT}, *_history_messages(history), {"role": "user", "content": user}]
 
 
-_SENT = re.compile(r"(?<=[.!?])\s+(?=[A-Z\[\(\"'•\-\d])")
+_SENT = re.compile(r"(?<=[.!?])\s+(?=[A-Z\[\(\"'•\-\d])|\n+")
 _CITE = re.compile(r"\[S(\d+)\]")
 _WORD = re.compile(r"[a-z]{4,}")
+_REFUSAL = "do not contain sufficient information"
+
+
+def _segments(text: str) -> list[str]:
+    """Sentence/line segments; a citation that wrapped onto its own line is attached to the previous one."""
+    out: list[str] = []
+    for seg in _SENT.split(text.strip()):
+        seg = seg.strip(" *•-\t")
+        if not seg:
+            continue
+        if out and re.fullmatch(r"(\[S\d+\]\s*)+[.;,]?", seg):
+            out[-1] += " " + seg
+        else:
+            out.append(seg)
+    return out
 
 
 def verify_answer(answer: str, sources: list[dict]) -> dict:
@@ -86,14 +103,13 @@ def verify_answer(answer: str, sources: list[dict]) -> dict:
     context_text = "\n".join(s["text"] for s in sources)
     ctx_secs = {r.key() for r in legal_refs.extract_sections(context_text)}
     # sentences that decline to answer may legitimately restate the question's provisions
-    _REFUSAL = "do not contain sufficient information"
-    claim_text = " ".join(x for x in _SENT.split(answer) if _REFUSAL not in x.lower())
+    claim_text = " ".join(x for x in _segments(answer) if _REFUSAL not in x.lower())
     ans_secs = {r.key() for r in legal_refs.extract_sections(claim_text)}
     unsupported_secs = sorted(ans_secs - ctx_secs)
     ctx_cites = {c["citation"] for c in legal_refs.extract_citations(context_text)}
     unsupported_cites = sorted({c["citation"] for c in legal_refs.extract_citations(claim_text)} - ctx_cites)
     # sentence-level support: cited AND lexical overlap with the cited source(s)
-    sentences = [s for s in _SENT.split(answer.strip()) if len(s.split()) >= 5 and _REFUSAL not in s.lower()]
+    sentences = [s for s in _segments(answer) if len(s.split()) >= 5 and _REFUSAL not in s.lower()]
     supported = 0
     for s in sentences:
         ids = [int(x) for x in _CITE.findall(s) if 1 <= int(x) <= n]
@@ -105,7 +121,9 @@ def verify_answer(answer: str, sources: list[dict]) -> dict:
         src_words = set(_WORD.findall(" ".join(sources[i - 1]["text"] for i in ids).lower()))
         if len(words & src_words) / len(words) >= 0.35:
             supported += 1
-    refused = "do not contain sufficient information" in answer.lower()
+    mentions_refusal = _REFUSAL in answer.lower()
+    refused = mentions_refusal and not used      # declined the whole question
+    partial = mentions_refusal and bool(used)    # answered some parts, declined others
     if refused and not sources:
         # a correct abstention is not an ungrounded answer; report it as its own state
         return {"groundedness": None, "cited_sources": [], "invalid_citations": [], "unsupported_sections": [],
@@ -129,6 +147,7 @@ def verify_answer(answer: str, sources: list[dict]) -> dict:
         "unsupported_sections": unsupported_secs,
         "unsupported_citations": unsupported_cites,
         "refused": refused,
+        "partial_refusal": partial,
         "warnings": warnings,
         "confidence": "high" if groundedness >= 0.8 and not warnings else ("medium" if groundedness >= 0.5 else "low"),
     }
@@ -170,7 +189,7 @@ async def answer(question: str, scope: Scope, history: list[dict] | None = None,
         return {"answer": NO_EVIDENCE, "sources": [], "verification": verify_answer(NO_EVIDENCE, []),
                 "diagnostics": prep["diagnostics"], "llm": None}
     llm = get_llm(model)
-    out = await llm.chat(build_messages(question, prep["context"], history))
+    out = await llm.chat(build_messages(question, prep["context"], history, len(prep["hits"])))
     text = out.pop("text").strip()
     return {"answer": text, "sources": sources, "verification": verify_answer(text, prep["hits"]),
             "diagnostics": prep["diagnostics"], "llm": out}
@@ -188,7 +207,7 @@ async def answer_stream(question: str, scope: Scope, history: list[dict] | None 
         return
     buf = []
     done_evt = None
-    async for evt in get_llm(model).stream(build_messages(question, prep["context"], history)):
+    async for evt in get_llm(model).stream(build_messages(question, prep["context"], history, len(prep["hits"]))):
         if evt["type"] == "token":
             buf.append(evt["text"])
             yield evt

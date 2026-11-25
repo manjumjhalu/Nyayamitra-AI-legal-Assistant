@@ -7,7 +7,7 @@ process.env.MONGO_URI = "mongodb://127.0.0.1:27017/nyayamitra_test";
 process.env.AI_SERVICE_URL = "http://127.0.0.1:9"; // unreachable: these tests cover the API layer only
 
 const { createApp } = await import("../src/app.js");
-const { User } = await import("../src/models/index.js");
+const { User, Doc } = await import("../src/models/index.js");
 const app = createApp();
 
 const pdf = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
@@ -128,5 +128,12 @@ describe("rbac", () => {
     const logs = (await request(app).get("/api/admin/audit?action=document.upload").set("authorization", `Bearer ${t}`)).body.logs;
     expect(logs.length).toBeGreaterThan(0);
     expect(JSON.stringify(logs)).not.toContain("%PDF"); // audit never stores content
+  });
+  it("admins cannot run evaluations on another organisation's private documents", async () => {
+    const t = (await request(app).post("/api/auth/login").send({ email: "admin@example.test", password: "Passw0rd123" })).body.accessToken;
+    const priv = await Doc.findOne({ repo: "private" });
+    await Doc.updateOne({ _id: priv!._id }, { $set: { status: "processed" } });
+    const r = await request(app).post("/api/admin/evaluations").set("authorization", `Bearer ${t}`).send({ dataset: "synthetic_judgment", documentId: String(priv!._id) });
+    expect(r.status).toBe(403);
   });
 });

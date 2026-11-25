@@ -13,6 +13,8 @@ export default function UploadDropzone({ caseId, repo = "private", onUploaded, c
   const [err, setErr] = useState<unknown>(null);
   const [title, setTitle] = useState("");
   const [maskNames, setMaskNames] = useState(false);
+  const [ocrLang, setOcrLang] = useState<"auto" | "en" | "kn">("auto");
+  const [forceOcr, setForceOcr] = useState(false);
   const [meta, setMeta] = useState({ court: "", year: "", source: "", sourceUrl: "" });
 
   async function send(file: File) {
@@ -24,6 +26,8 @@ export default function UploadDropzone({ caseId, repo = "private", onUploaded, c
     if (caseId) fd.append("caseId", caseId);
     if (title) fd.append("title", title);
     if (maskNames) fd.append("maskNames", "true");
+    fd.append("ocrLang", ocrLang);
+    if (forceOcr) fd.append("forceOcr", "true");
     for (const [k, v] of Object.entries(meta)) if (v) fd.append(k, v);
     try {
       const r = await upload("/documents", fd, setProgress);
@@ -68,6 +72,16 @@ export default function UploadDropzone({ caseId, repo = "private", onUploaded, c
               Also mask witness &amp; victim names (sexual-offence / POCSO matters)
             </label>
           )}
+        </div>
+      )}
+      {!compact && (
+        <div className="flex flex-wrap items-center gap-4 text-sm text-mist">
+          <label className="flex items-center gap-2">OCR language
+            <select className="field !w-auto !py-1.5 text-xs" value={ocrLang} onChange={(e) => setOcrLang(e.target.value as "auto" | "en" | "kn")}>
+              <option value="auto">Auto (English, Kannada if needed)</option><option value="en">English</option><option value="kn">ಕನ್ನಡ Kannada</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-2"><input type="checkbox" className="accent-[#d4b77c]" checked={forceOcr} onChange={(e) => setForceOcr(e.target.checked)} /> Force OCR (ignore embedded text layer)</label>
         </div>
       )}
       <ErrorNote error={err} />

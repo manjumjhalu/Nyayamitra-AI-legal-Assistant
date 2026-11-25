@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { HttpError, requireAuth, requireRole } from "../middleware/auth.js";
 import { asyncH, parse } from "../middleware/common.js";
-import { AuditLog, BridgeOverride, Doc, Message, ModelVersion, TrainingJob, User, Case, Conversation } from "../models/index.js";
+import { AuditLog, BridgeOverride, Doc, Evaluation, Message, ModelVersion, TrainingJob, User, Case, Conversation } from "../models/index.js";
 import { aiJson } from "../services/aiClient.js";
 import { audit } from "../services/audit.js";
 import { kick } from "../services/ingestWorker.js";
@@ -113,6 +113,35 @@ r.post("/models", asyncH(async (req, res) => {
   const m = await ModelVersion.create(body);
   await audit(req, { action: "admin.model_register", resourceType: "model_version", resourceId: String(m._id) });
   res.status(201).json({ model: m });
+}));
+
+/* ---------- evaluation ---------- */
+r.get("/evaluations/datasets", asyncH(async (_req, res) => res.json(await aiJson("/eval/datasets"))));
+
+r.get("/evaluations", asyncH(async (_req, res) => {
+  res.json({ evaluations: await Evaluation.find().select("-rows").sort({ createdAt: -1 }).limit(50).lean() });
+}));
+r.get("/evaluations/:id", asyncH(async (req, res) => {
+  const e = await Evaluation.findById(String(req.params.id)).lean();
+  if (!e) throw new HttpError(404, "evaluation not found");
+  res.json({ evaluation: e });
+}));
+
+/** Runs a labelled evaluation against one processed document. Retrieval runs over the document's whole
+ * repository scope (its org's private files, or the public repo), so other documents act as distractors. */
+r.post("/evaluations", asyncH(async (req, res) => {
+  const body = parse(z.object({ dataset: z.string().regex(/^[a-z0-9_]+$/), documentId: z.string(), mode: z.enum(["retrieval", "rag"]).default("retrieval"),
+    rerank: z.boolean().default(true) }), req.body);
+  const d = await Doc.findOne({ _id: body.documentId, deletedAt: null, status: "processed" });
+  if (!d) throw new HttpError(404, "processed document not found");
+  // evaluation output contains document text: never across organisation boundaries
+  if (d.repo === "private" && String(d.orgId) !== req.user!.orgId) throw new HttpError(403, "evaluate public documents or your own organisation's documents only");
+  const scope = d.repo === "public" ? { include_public: true, include_private: false } : { include_public: false, include_private: true, org_id: String(d.orgId) };
+  const out = await aiJson("/eval/run", { dataset: body.dataset, doc_id: String(d._id), scope, mode: body.mode, rerank: body.rerank }, 1_800_000);
+  const e = await Evaluation.create({ mode: body.mode, dataset: body.dataset, documentId: d._id, documentTitle: d.title, summary: out.summary,
+    rows: out.rows, config: { rerank: body.rerank, scope: d.repo }, createdBy: req.user!.id });
+  await audit(req, { action: `admin.evaluation_${body.mode}`, resourceType: "evaluation", resourceId: String(e._id), meta: { dataset: body.dataset, summary: out.summary } });
+  res.status(201).json({ evaluation: e });
 }));
 
 /* ---------- BNS–IPC bridge overrides ---------- */

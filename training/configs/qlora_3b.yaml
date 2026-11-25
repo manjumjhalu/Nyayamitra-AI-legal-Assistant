@@ -1,0 +1,18 @@
+# Production candidate for a 6 GB RTX 4050 (run only with Ollama stopped).
+# Expected footprint: ~3.5-4.5 GB VRAM (4-bit NF4 base + LoRA r=16 + paged 8-bit AdamW, seq 1024, bs1).
+# Run only after evaluate.py on a meaningful dataset shows RAG-only is insufficient for the target task.
+run_name: legal-qwen25-3b-qlora
+base_model: Qwen/Qwen2.5-3B-Instruct
+method: qlora
+data_dir: data/processed/v1
+epochs: 2
+batch_size: 1
+grad_accum: 16
+lr: 1.0e-4
+max_length: 1024
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+target_modules: all-linear
+logging_steps: 10
+seed: 13

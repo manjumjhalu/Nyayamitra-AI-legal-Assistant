@@ -292,11 +292,12 @@ function renderValue(v: any, onPage: (p: number) => void): React.ReactNode {
   if (Array.isArray(v)) return v.length === 0 ? <span className="text-dim">None</span> : <ul className="list-disc space-y-1 pl-5">{v.map((x, i) => <li key={i}>{renderValue(x, onPage)}</li>)}</ul>;
   if (typeof v === "object") {
     const pages = v.pages as number[] | undefined;
-    const rest = Object.entries(v).filter(([k]) => k !== "pages");
+    const rest = Object.entries(v).filter(([k]) => k !== "pages" && k !== "verified");
     return (
       <span>
         {rest.map(([k, x], i) => <span key={k}>{i > 0 && " — "}{rest.length > 1 && <span className="text-dim">{k.replace(/_/g, " ")}: </span>}{typeof x === "object" ? renderValue(x, onPage) : String(x ?? "—")}</span>)}
         {pages?.length ? pages.map((p) => <button key={p} onClick={() => onPage(p)} className="ml-1.5 font-mono text-[0.7rem] text-gold hover:underline">p.{p}</button>) : null}
+        {v.verified === false && <span className="ml-1.5 text-[0.68rem] text-caution" title="Could not locate this item's wording in the source passages">⚠ unverified</span>}
       </span>
     );
   }
@@ -314,7 +315,7 @@ function AnalysisView({ analysis, onPage }: { analysis: Record<string, any>; onP
           <div key={k}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h4 className="font-display text-2xl capitalize">{k.replace("_", " ")}</h4>
-              <span className="text-xs text-dim">{a.coverage?.passages_used}/{a.coverage?.passages_total} passages · {a.llm?.model} · {a.llm?.latency_ms ? `${(a.llm.latency_ms / 1000).toFixed(1)} s` : ""}</span>
+              <span className="text-xs text-dim">{a.grounding ? `${a.grounding.verified}/${a.grounding.items} items verified in source · ` : ""}{a.coverage?.passages_used}/{a.coverage?.passages_total} passages · {a.llm?.model} · {a.llm?.latency_ms ? `${(a.llm.latency_ms / 1000).toFixed(1)} s` : ""}</span>
             </div>
             {!a.parse_ok ? <pre className="mt-2 whitespace-pre-wrap text-sm">{a.data?.raw}</pre> : (
               <dl className="mt-3 space-y-3 text-sm">

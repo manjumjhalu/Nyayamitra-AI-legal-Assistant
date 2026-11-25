@@ -39,6 +39,7 @@ class IngestRequest:
     mask_names: bool = False
     force_ocr: bool = False
     approved: bool = False
+    ocr_lang: str = "auto"
 
 
 @dataclass
@@ -127,14 +128,15 @@ async def _run(job: Job, req: IngestRequest) -> dict:
 
     # ---- extract (+ OCR inside)
     t0 = _t()
-    ex = await asyncio.to_thread(extract_pdf, req.data, req.force_ocr) if pdf else await asyncio.to_thread(extract_image, req.data)
+    ex = (await asyncio.to_thread(extract_pdf, req.data, req.force_ocr, req.ocr_lang) if pdf
+          else await asyncio.to_thread(extract_image, req.data, req.ocr_lang))
     job.log("extract", "ok", _ms(t0), f"{ex.page_count} pages")
     ocr_conf = [p.ocr_confidence for p in ex.pages if p.ocr_confidence is not None]
     job.log("ocr", "ok", 0, f"{ex.ocr_pages} page(s) OCR'd" + (f", mean conf {sum(ocr_conf)/len(ocr_conf):.1f}" if ocr_conf else ""))
     # join ALL pages (even empty ones) so character offsets map back to pages exactly
     full_text = "\n\n".join(p.text for p in ex.pages)
     if len(full_text.strip()) < 30:
-        raise ValueError("no extractable text (and OCR produced nothing). Is Tesseract installed?")
+        raise ValueError("no extractable text (and OCR produced nothing)")
 
     # ---- language
     langs: dict[str, int] = {}
