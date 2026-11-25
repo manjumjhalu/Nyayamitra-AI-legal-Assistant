@@ -65,7 +65,7 @@ function GraphScene({ nodes, links, onSelect, selected }: { nodes: GNode[]; link
         <lineBasicMaterial color="#c9a96e" transparent opacity={0.22} />
       </lineSegments>
       {nodes.map((n, i) => {
-        const r = n.type === "document" ? 0.16 : 0.1 + Math.min(0.18, (n.weight ?? 1) * 0.025);
+        const r = n.type === "document" ? 0.24 : 0.12 + Math.min(0.22, (n.weight ?? 1) * 0.05);
         const active = hover === i || selected?.id === n.id;
         return (
           <group key={n.id} position={P[i]}>
@@ -75,17 +75,17 @@ function GraphScene({ nodes, links, onSelect, selected }: { nodes: GNode[]; link
               {n.type === "statute" ? <octahedronGeometry args={[r * 1.3, 0]} /> : <sphereGeometry args={[r, 24, 24]} />}
               <meshStandardMaterial color={COLORS[n.type]} emissive={COLORS[n.type]} emissiveIntensity={active ? 0.9 : 0.25} metalness={0.5} roughness={0.35} />
             </mesh>
-            {(active || (n.type === "statute" && (n.weight ?? 0) >= 2)) && (
+            {(active || n.type === "document" || (n.weight ?? 0) >= 2) && (
               <Html distanceFactor={9} position={[0, r + 0.18, 0]} center style={{ pointerEvents: "none" }}>
                 <div style={{ font: "500 11px Manrope", color: "#f3eee3", background: "rgba(12,12,14,.85)", border: "1px solid rgba(212,183,124,.3)", padding: "3px 8px", borderRadius: 6, whiteSpace: "nowrap", maxWidth: 260, overflow: "hidden", textOverflow: "ellipsis" }}>
-                  {n.label}
+                  {n.type === "document" && !active ? n.label.replace(/ on \d{1,2} \w+, \d{4}$/, "").slice(0, 34) : n.label}
                 </div>
               </Html>
             )}
           </group>
         );
       })}
-      <OrbitControls enablePan={false} autoRotate autoRotateSpeed={0.35} />
+      <OrbitControls enablePan={false} autoRotate={!selected} autoRotateSpeed={0.35} minDistance={3} maxDistance={24} />
     </>
   );
 }

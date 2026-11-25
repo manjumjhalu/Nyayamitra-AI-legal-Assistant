@@ -76,7 +76,8 @@ r.post("/draft", requirePerm("ai:draft"), aiLimiter, asyncH(async (req, res) => 
 
 /** Knowledge graph: documents ↔ statutes ↔ citations ↔ courts, built from extracted metadata. */
 r.get("/graph", asyncH(async (req, res) => {
-  const q = parse(z.object({ caseId: z.string().optional(), includePublic: z.enum(["true", "false"]).default("true"), limit: z.coerce.number().int().min(5).max(150).default(60) }), req.query);
+  const q = parse(z.object({ caseId: z.string().optional(), includePublic: z.enum(["true", "false"]).default("true"), limit: z.coerce.number().int().min(5).max(150).default(60),
+    shared: z.enum(["true", "false"]).default("true") }), req.query);
   const u = req.user!;
   const or: any[] = [];
   if (q.includePublic === "true") or.push({ repo: "public", approval: "approved" });
@@ -93,7 +94,7 @@ r.get("/graph", asyncH(async (req, res) => {
   const links: any[] = [];
   for (const d of docs) {
     nodes.set(`d:${d._id}`, { id: `d:${d._id}`, type: "document", label: d.title, repo: d.repo, docType: d.docType, year: d.year });
-    for (const s of (d.sections ?? []).slice(0, 8) as any[]) {
+    for (const s of (d.sections ?? []).slice(0, 40) as any[]) {
       const sid = `s:${s.statute} ${s.section}`;
       if (!nodes.has(sid)) nodes.set(sid, { id: sid, type: "statute", label: `${s.statute} ${s.section}`, weight: 0 });
       nodes.get(sid).weight += 1;
@@ -111,7 +112,23 @@ r.get("/graph", asyncH(async (req, res) => {
     nodes.get(cid).weight += 1;
     links.push({ source: `d:${c.documentId}`, target: c.linkedDocumentId ? `d:${c.linkedDocumentId}` : cid, kind: "cites" });
   }
-  res.json({ nodes: [...nodes.values()], links });
+  // weight = number of distinct documents using a provision / precedent
+  const docsPer = new Map<string, Set<string>>();
+  for (const l of links) if (l.kind !== "court") {
+    const set = docsPer.get(l.target) ?? new Set<string>();
+    set.add(l.source);
+    docsPer.set(l.target, set);
+  }
+  for (const n of nodes.values()) if (n.type === "statute" || n.type === "precedent") n.weight = docsPer.get(n.id)?.size ?? 0;
+  const total = nodes.size;
+  // Default view keeps only what connects 2+ documents; single-use items bury the useful structure.
+  const keep = (n: any) => q.shared === "false" || n.type === "document" || n.type === "court" || (n.weight ?? 0) >= 2;
+  const kept = new Map([...nodes].filter(([, n]) => keep(n)));
+  const keptLinks = links.filter((l) => kept.has(l.source) && kept.has(l.target));
+  const top = [...kept.values()].filter((n) => n.type === "statute" || n.type === "precedent")
+    .sort((a, b) => b.weight - a.weight).slice(0, 15)
+    .map((n) => ({ id: n.id, type: n.type, label: n.label, documents: [...(docsPer.get(n.id) ?? [])].map((d) => ({ id: d.slice(2), title: nodes.get(d)?.label })) }));
+  res.json({ nodes: [...kept.values()], links: keptLinks, top, hidden: total - kept.size, documents: docs.length });
 }));
 
 /** Case outcome analytics over the org's cases (+ public judgment statute frequencies). */

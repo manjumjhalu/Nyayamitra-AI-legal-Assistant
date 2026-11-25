@@ -180,25 +180,51 @@ function GraphTab() {
   const [g, setG] = useState<any>(null);
   const [sel, setSel] = useState<GNode | null>(null);
   const [err, setErr] = useState<unknown>(null);
-  useEffect(() => { api("/research/graph?limit=80").then(setG).catch(setErr); }, []);
+  const [shared, setShared] = useState(true);
+  useEffect(() => { setG(null); setSel(null); api(`/research/graph?limit=80&shared=${shared}`).then(setG).catch(setErr); }, [shared]);
   const neighbours = sel && g ? g.links.filter((l: any) => l.source === sel.id || l.target === sel.id).map((l: any) => g.nodes.find((n: any) => n.id === (l.source === sel.id ? l.target : l.source))).filter(Boolean) : [];
+  const pick = (id: string) => setSel(g.nodes.find((n: any) => n.id === id) ?? null);
   return (
-    <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
-      <Panel eyebrow="Interactive" title={<span className="flex items-center gap-2"><Network className="h-4 w-4" /> Provisions, precedents & documents</span>} bodyClass="p-0"
-        actions={<div className="hidden gap-3 text-xs text-mist sm:flex">{[["#f3eee3", "Document"], ["#d4b77c", "Provision"], ["#8fb8a8", "Precedent"], ["#b79ad6", "Court"]].map(([c, l]) => <span key={l} className="flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: c }} />{l}</span>)}</div>}>
-        <ErrorNote error={err} />
-        {!g ? <div className="grid h-[520px] place-items-center"><Spinner /></div> : <Suspense fallback={<div className="h-[520px]" />}><Graph3D nodes={g.nodes} links={g.links} onSelect={setSel} selected={sel} /></Suspense>}
-      </Panel>
-      <Panel eyebrow="Selection" title={sel ? sel.label : "Click a node"}>
-        {!sel ? <p className="text-sm text-mist">Drag to orbit. Click any node to see what it connects to.</p> : (
-          <div className="space-y-3 text-sm">
-            <span className="chip chip-gold capitalize">{sel.type}</span>
-            {sel.type === "document" && <Link className="block text-gold hover:underline" to={`/app/documents/${sel.id.slice(2)}`}>Open document →</Link>}
-            <div className="eyebrow mt-3">Connected ({neighbours.length})</div>
-            <ul className="space-y-1">{neighbours.slice(0, 30).map((n: any) => <li key={n.id}><button className="text-left text-mist hover:text-ivory" onClick={() => setSel(n)}>{n.label}</button></li>)}</ul>
-          </div>
-        )}
-      </Panel>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-3xl text-sm text-mist">Use it to find which judgments and case files rely on the same provision, and which precedents are cited by more than one judgment (likely leading authorities). Everything is extracted from the documents themselves.</p>
+        <label className="flex items-center gap-2 text-sm text-mist">
+          <input type="checkbox" className="accent-[#d4b77c]" checked={shared} onChange={(e) => setShared(e.target.checked)} />
+          Only show links shared by 2+ documents{g && shared && g.hidden > 0 ? ` (${g.hidden} single-use items hidden)` : ""}
+        </label>
+      </div>
+      <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
+        <Panel eyebrow="Interactive" title={<span className="flex items-center gap-2"><Network className="h-4 w-4" /> Provisions, precedents & documents</span>} bodyClass="p-0"
+          actions={<div className="hidden gap-3 text-xs text-mist sm:flex">{[["#f3eee3", "Document"], ["#d4b77c", "Provision"], ["#8fb8a8", "Precedent"], ["#b79ad6", "Court"]].map(([c, l]) => <span key={l} className="flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: c }} />{l}</span>)}</div>}>
+          <ErrorNote error={err} />
+          {!g ? <div className="grid h-[520px] place-items-center"><Spinner /></div> : g.documents < 2 ? <Empty icon={<Network className="h-6 w-6" />} title="Add more documents">The graph needs at least two processed documents to show shared provisions and precedents.</Empty>
+            : <Suspense fallback={<div className="h-[520px]" />}><Graph3D nodes={g.nodes} links={g.links} onSelect={setSel} selected={sel} /></Suspense>}
+        </Panel>
+        <div className="space-y-6">
+          <Panel eyebrow="Selection" title={sel ? sel.label : "Click a node"}>
+            {!sel ? <p className="text-sm text-mist">Drag to orbit, scroll to zoom. Click any node, or an item below, to see what it connects to.</p> : (
+              <div className="space-y-3 text-sm">
+                <span className="chip chip-gold capitalize">{sel.type === "statute" ? "provision" : sel.type}</span>
+                {sel.type === "document" && <Link className="block text-gold hover:underline" to={`/app/documents/${sel.id.slice(2)}`}>Open document →</Link>}
+                <div className="eyebrow mt-3">Connected ({neighbours.length})</div>
+                <ul className="scroll-thin max-h-64 space-y-1 overflow-auto">{neighbours.slice(0, 60).map((n: any) => <li key={n.id}>
+                  {n.type === "document" ? <Link className="text-ivory hover:text-gold-soft" to={`/app/documents/${n.id.slice(2)}`}>{n.label}</Link>
+                    : <button className="text-left text-mist hover:text-ivory" onClick={() => setSel(n)}>{n.label}</button>}</li>)}</ul>
+              </div>
+            )}
+          </Panel>
+          {g?.top?.length > 0 && (
+            <Panel eyebrow="Shared across documents" title="Most connected" bodyClass="p-0">
+              <ul className="scroll-thin max-h-80 divide-y divide-white/5 overflow-auto">{g.top.map((t: any) => (
+                <li key={t.id}><button onClick={() => pick(t.id)} className="w-full px-5 py-2.5 text-left hover:bg-white/[0.03]">
+                  <div className="flex items-center justify-between gap-2 text-sm"><span className={t.type === "statute" ? "font-mono text-gold-soft" : "text-[#8fb8a8]"}>{t.label}</span><span className="text-xs text-dim">{t.documents.length} docs</span></div>
+                  <div className="mt-0.5 truncate text-[0.7rem] text-dim">{t.documents.map((d: any) => d.title).join(" · ")}</div>
+                </button></li>
+              ))}</ul>
+            </Panel>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

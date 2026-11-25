@@ -6,6 +6,27 @@ with an Indian-legal embedding model, and answers questions **only from retrieve
 
 > Decision-support software. Output is not legal advice or a judicial decision.
 
+## Start it (one click)
+
+Double-click **`start-nyayamitra.bat`** in the project folder. It:
+
+1. checks RAM, disk and GPU;
+2. checks Node.js, uv/Python 3.11 + 3.10, and Ollama, and **installs any that are missing** (winget; approve the
+   Windows prompt if one appears);
+3. creates `.env` with fresh secrets if there is none;
+4. sets up portable MongoDB, the AI and NER Python environments and the npm packages, **only if missing or broken**;
+5. downloads the LLM (`llama3.1`) and InLegal-SBERT if they aren't on disk;
+6. rebuilds only if the source changed, starts all services, waits until the models are loaded and opens
+   http://localhost:4000.
+
+If NyāyaMitra is already running it just opens the browser. Other files:
+
+- **`stop-nyayamitra.bat`** stops everything;
+- **`check-nyayamitra.bat`** only reports what is installed or missing, and changes nothing.
+
+The first run on a new machine downloads roughly 10 GB (PyTorch, PaddleOCR, MongoDB, the NER model and the LLM).
+Later runs start in about 30–60 s. Local logins are in `data\DEV_CREDENTIALS.local.md`.
+
 ## Stack
 
 | Layer | Technology |
