@@ -168,6 +168,7 @@ def _source_payload(i: int, hit: dict) -> dict:
         "section": m.get("section"),
         "court": m.get("court"),
         "year": m.get("year"),
+        "source": m.get("source"),
         "text": hit["text"],
         "scores": {k: (round(hit[k], 4) if isinstance(hit.get(k), float) else hit.get(k))
                    for k in ("dense_score", "bm25", "rrf", "rerank")},

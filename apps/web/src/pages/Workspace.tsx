@@ -6,7 +6,8 @@ import { Disclaimer, Empty, ErrorNote, Modal, Spinner } from "../components/ui";
 import { api, streamSSE } from "../lib/api";
 import { DOC_TYPE_LABEL, cx, fmtDateTime, pages } from "../lib/format";
 
-interface Source { ref: string; doc_id: string; title: string; repo: string; page_start: number; page_end: number; section?: string; text: string; doc_type?: string; scores?: any }
+interface Source { ref: string; doc_id: string; title: string; repo: string; page_start: number; page_end: number; section?: string; text: string; doc_type?: string; scores?: any; source?: string }
+const isIk = (s: Source) => (s.source ?? "").startsWith("Indian Kanoon");
 interface Msg { _id?: string; role: "user" | "assistant"; content: string; sources?: Source[]; verification?: any; llm?: any; streaming?: boolean; feedback?: string | null }
 
 /** Minimal, safe rich-text: paragraphs, bullets, **bold**, and clickable [S#] citation chips. */
@@ -171,6 +172,11 @@ export default function Workspace() {
                     <div className={cx(m.streaming && "caret")}><RichAnswer text={m.content} onCite={(ref) => setActive({ msg: i, ref })} /></div>
                   )}
                   {!m.streaming && <Verification v={m.verification} />}
+                  {!m.streaming && m.sources?.some(isIk) && (
+                    <a href="https://indiankanoon.org" target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-[0.7rem] text-mist hover:text-ivory">
+                      Sources include judgments powered by <strong className="text-ivory">IndianKanoon</strong>
+                    </a>
+                  )}
                   {!m.streaming && m.sources && m.sources.length > 0 && (
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {m.sources.map((s) => (
@@ -228,7 +234,7 @@ export default function Workspace() {
                   <button onClick={() => setActive({ msg: msgs.indexOf(lastWithSources!), ref: s.ref })} className="w-full rounded-xl border hairline p-3 text-left transition-colors hover:border-gold/40">
                     <div className="flex items-center justify-between gap-2 text-xs"><span className="font-mono text-gold">{s.ref}</span><span className="text-dim">{pages(s.page_start, s.page_end)}{s.scores?.rerank != null ? ` · rr ${Number(s.scores.rerank).toFixed(2)}` : ""}</span></div>
                     <div className="mt-1 flex items-center gap-1.5 truncate text-sm"><FileText className="h-3.5 w-3.5 shrink-0 text-gold/60" />{s.title}</div>
-                    <div className="text-[0.65rem] text-dim">{s.repo === "public" ? "Public repository" : "Case file"}{s.doc_type ? ` · ${DOC_TYPE_LABEL[s.doc_type] ?? s.doc_type}` : ""}{s.section && s.section !== "BODY" ? ` · ${s.section}` : ""}</div>
+                    <div className="text-[0.65rem] text-dim">{isIk(s) ? "via IndianKanoon · " : ""}{s.repo === "public" ? "Public repository" : "Case file"}{s.doc_type ? ` · ${DOC_TYPE_LABEL[s.doc_type] ?? s.doc_type}` : ""}{s.section && s.section !== "BODY" ? ` · ${s.section}` : ""}</div>
                     <p className="mt-1.5 line-clamp-4 text-xs leading-relaxed text-mist">{s.text}</p>
                   </button>
                 </li>

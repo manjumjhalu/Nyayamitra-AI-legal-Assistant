@@ -1,19 +1,16 @@
-import crypto from "node:crypto";
-import os from "node:os";
-import path from "node:path";
-import fs from "node:fs/promises";
 import { Router } from "express";
 import multer from "multer";
 import { z } from "zod";
 import { config } from "../config.js";
-import { HttpError, can, requireAuth, requirePerm } from "../middleware/auth.js";
+import { HttpError, requireAuth, requirePerm } from "../middleware/auth.js";
 import { aiLimiter, asyncH, parse } from "../middleware/common.js";
-import { Case, Citation, Doc, LegalEntity, Types } from "../models/index.js";
+import { Case, Citation, Doc, LegalEntity } from "../models/index.js";
 import { caseFilter, getCaseForUser, getDocForUser } from "../services/access.js";
 import { aiJson } from "../services/aiClient.js";
 import { audit } from "../services/audit.js";
 import { kick } from "../services/ingestWorker.js";
-import { load, malwareScan, sha256, sniff, store, validatePdfStructure, remove } from "../services/storage.js";
+import { createDocument, DuplicateDocError } from "../services/documentCreate.js";
+import { load, remove } from "../services/storage.js";
 
 const r = Router();
 r.use(requireAuth);
@@ -38,47 +35,15 @@ const listView = "-pages -processingLogs -pii.findings";
 r.post("/", aiLimiter, upload.single("file"), asyncH(async (req, res) => {
   if (!req.file) throw new HttpError(400, "file is required (multipart field 'file')");
   const meta = parse(uploadMeta, req.body);
-  const user = req.user!;
-  if (meta.repo === "public" && !can(user.role, "document:upload_public")) throw new HttpError(403, "only administrators can add to the public repository");
-  if (meta.repo === "private" && !can(user.role, "document:upload_private")) throw new HttpError(403, "your role cannot upload case documents");
-  if (meta.repo === "private" && meta.caseId) await getCaseForUser(user, meta.caseId, true);
-
-  const buf = req.file.buffer;
-  const mime = sniff(buf);
-  if (mime === "application/pdf") validatePdfStructure(buf);
-  const hash = sha256(buf);
-
-  // duplicate detection: same bytes already in this org's private repo / in the public repo
-  const dupFilter: Record<string, unknown> = meta.repo === "public" ? { repo: "public", sha256: hash, deletedAt: null } : { repo: "private", orgId: user.orgId, sha256: hash, deletedAt: null };
-  const dup = await Doc.findOne(dupFilter).select("_id title caseId status").lean();
-  if (dup && String(dup.caseId ?? "") === String(meta.caseId ?? "")) {
-    return res.status(409).json({ error: "duplicate document", duplicateOf: { id: String(dup._id), title: dup.title, status: dup.status } });
+  try {
+    const doc = await createDocument(req, req.file.buffer, req.file.originalname, {
+      ...meta, maskNames: meta.maskNames === "true", forceOcr: meta.forceOcr === "true",
+    });
+    res.status(201).json({ document: { id: String(doc._id), title: doc.title, status: doc.status, repo: doc.repo, version: doc.version, approval: doc.approval } });
+  } catch (e) {
+    if (e instanceof DuplicateDocError) return res.status(409).json({ error: "duplicate document", duplicateOf: e.duplicateOf });
+    throw e;
   }
-
-  // malware scan on a temp copy (only if ClamAV configured)
-  const tmp = path.join(os.tmpdir(), `nm-${crypto.randomUUID()}`);
-  await fs.writeFile(tmp, buf);
-  let scan;
-  try { scan = await malwareScan(tmp); } finally { await fs.rm(tmp, { force: true }); }
-
-  // versioning: same title in the same case → new version of the previous document
-  const title = meta.title ?? req.file.originalname.replace(/\.[^.]+$/, "");
-  const prev = meta.caseId ? await Doc.findOne({ caseId: meta.caseId, title, deletedAt: null }).sort({ version: -1 }).lean() : null;
-
-  const id = new Types.ObjectId();
-  const storagePath = await store(meta.repo === "public" ? "public" : user.orgId, String(id), mime, buf);
-  const doc = await Doc.create({
-    _id: id, repo: meta.repo, orgId: meta.repo === "private" ? user.orgId : undefined, ownerId: user.id,
-    caseId: meta.caseId, title, originalName: req.file.originalname.slice(0, 300), mimeType: mime, sizeBytes: buf.length,
-    sha256: hash, storagePath, source: meta.source ?? "upload", sourceUrl: meta.sourceUrl, license: meta.license, court: meta.court, year: meta.year,
-    maskNames: meta.maskNames === "true", ocrLang: meta.ocrLang ?? "auto", forceOcr: meta.forceOcr === "true", status: "queued",
-    approval: meta.repo === "public" ? "pending" : "not_required",
-    version: prev ? (prev.version ?? 1) + 1 : 1, previousVersionId: prev?._id,
-  });
-  await audit(req, { action: "document.upload", resourceType: "document", resourceId: String(id),
-    meta: { repo: meta.repo, caseId: meta.caseId, sizeBytes: buf.length, mime, sha256: hash, malwareScan: scan, version: doc.version } });
-  kick();
-  res.status(201).json({ document: { id: String(doc._id), title: doc.title, status: doc.status, repo: doc.repo, version: doc.version, approval: doc.approval } });
 }));
 
 r.get("/", asyncH(async (req, res) => {

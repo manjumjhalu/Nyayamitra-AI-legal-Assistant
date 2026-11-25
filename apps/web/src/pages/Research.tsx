@@ -7,15 +7,17 @@ import { DOC_TYPE_LABEL, pages } from "../lib/format";
 import type { GNode } from "../three/Graph3D";
 
 const Graph3D = lazy(() => import("../three/Graph3D"));
+const IndianKanoonTab = lazy(() => import("./IndianKanoon"));
 
 export default function Research() {
-  const [tab, setTab] = useState<"search" | "recommend" | "bridge" | "graph" | "analytics">("search");
+  const [tab, setTab] = useState<"search" | "ikanoon" | "recommend" | "bridge" | "graph" | "analytics">("search");
   return (
     <div className="space-y-6">
       <div><div className="eyebrow">Legal research</div><h1 className="mt-1 font-display text-4xl">Research chamber</h1>
         <p className="mt-1 max-w-2xl text-sm text-mist">Semantic and keyword search over approved judgments and your own files, section recommendations based on evidence, the BNS ⇄ IPC bridge, and a knowledge graph of provisions and precedents.</p></div>
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: "search", label: "Search" }, { id: "recommend", label: "Section recommender" }, { id: "bridge", label: "BNS ⇄ IPC bridge" }, { id: "graph", label: "Knowledge graph" }, { id: "analytics", label: "Outcome analytics" }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: "search", label: "Search" }, { id: "ikanoon", label: "Indian Kanoon" }, { id: "recommend", label: "Section recommender" }, { id: "bridge", label: "BNS ⇄ IPC bridge" }, { id: "graph", label: "Knowledge graph" }, { id: "analytics", label: "Outcome analytics" }]} />
       {tab === "search" && <SearchTab />}
+      {tab === "ikanoon" && <Suspense fallback={<Spinner />}><IndianKanoonTab /></Suspense>}
       {tab === "recommend" && <RecommendTab />}
       {tab === "bridge" && <BridgeTab />}
       {tab === "graph" && <GraphTab />}

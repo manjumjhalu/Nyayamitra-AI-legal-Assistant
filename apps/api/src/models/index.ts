@@ -261,6 +261,26 @@ const evalDatasetSchema = new Schema(
   opts,
 );
 
+/* Indian Kanoon API: response cache (avoids paying twice) and per-day paid-call ledger */
+const ikCacheSchema = new Schema(
+  {
+    key: { type: String, required: true, unique: true },
+    endpoint: String,
+    body: Schema.Types.Mixed,
+    expiresAt: { type: Date, index: { expireAfterSeconds: 0 } },
+  },
+  opts,
+);
+const ikUsageSchema = new Schema(
+  {
+    day: { type: String, required: true, unique: true }, // YYYY-MM-DD (local)
+    calls: { type: Number, default: 0 },
+    costInr: { type: Number, default: 0 },
+    byEndpoint: { type: Schema.Types.Mixed, default: {} },
+  },
+  opts,
+);
+
 const bridgeOverrideSchema = new Schema(
   {
     old: String,
@@ -287,6 +307,8 @@ export const TrainingJob = mongoose.model("TrainingJob", trainingJobSchema, "tra
 export const AuditLog = mongoose.model("AuditLog", auditSchema, "audit_logs");
 export const Evaluation = mongoose.model("Evaluation", evaluationSchema, "evaluations");
 export const EvalDataset = mongoose.model("EvalDataset", evalDatasetSchema, "eval_datasets");
+export const IkCache = mongoose.model("IkCache", ikCacheSchema, "ik_cache");
+export const IkUsage = mongoose.model("IkUsage", ikUsageSchema, "ik_usage");
 export const BridgeOverride = mongoose.model("BridgeOverride", bridgeOverrideSchema, "bridge_overrides");
 
 export type UserDoc = InferSchemaType<typeof userSchema> & { _id: Types.ObjectId };

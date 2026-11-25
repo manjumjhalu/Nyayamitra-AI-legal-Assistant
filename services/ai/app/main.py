@@ -409,6 +409,26 @@ async def eval_run(body: EvalIn):
     return {"mode": body.mode, "dataset": body.dataset, **res}
 
 
+class RenderIn(BaseModel):
+    html: str = Field(min_length=1, max_length=5_000_000)
+    header: str = Field(default="", max_length=300)
+    footer_note: str = Field(default="", max_length=300)
+    as_text: bool = False
+
+
+@app.post("/render/html", dependencies=auth)
+async def render_html(body: RenderIn):
+    """HTML → stamped PDF (base64) for ingestion, or → plain text for previews."""
+    import base64
+
+    from .pipeline import render
+
+    if body.as_text:
+        return {"text": render.html_to_text(body.html)}
+    pdf, pages = render.html_to_pdf(body.html, body.header, body.footer_note)
+    return {"pdf_base64": base64.b64encode(pdf).decode(), "pages": pages}
+
+
 @app.post("/models/unload", dependencies=auth)
 async def unload_models():
     embedder.unload()

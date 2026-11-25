@@ -20,6 +20,7 @@ Legend: ✅ implemented & tested · 🟡 implemented, partially verified · ⬜ 
 | 12 | Frontend–backend integration | ✅ | verified in the browser, dev and production builds |
 | 13 | Security, evaluation, optimisation | ✅ | evaluation harness + admin dashboard; CSP; warm-up; 49 tests |
 | 14 | Deployment & docs | ✅ | `start-prod.ps1`, `stop.ps1`, `backup.ps1` (all run); [DEPLOYMENT.md](DEPLOYMENT.md) |
+| 16 | Indian Kanoon integration | ✅ | search / preview / import with cache, daily cap, cost audit, attribution; live-tested; [INDIAN_KANOON.md](INDIAN_KANOON.md) |
 | 15 | Real-corpus readiness | ✅ | bulk importer with provenance manifest, batch approval with suggested metadata, in-app labelled question sets; [REAL_CORPUS.md](REAL_CORPUS.md) |
 
 ## Milestones
@@ -50,7 +51,7 @@ Legend: ✅ implemented & tested · 🟡 implemented, partially verified · ⬜ 
 
 ## Remaining (needs you)
 
-1. Real published judgments: download a few you're authorised to use and follow [REAL_CORPUS.md](REAL_CORPUS.md)
+1. Real published judgments: import them from Indian Kanoon (Legal Research → Indian Kanoon), or download a few you're authorised to use and follow [REAL_CORPUS.md](REAL_CORPUS.md)
    (import → approve → label questions → benchmark).
 2. An administrator verifying the 42 bridge rows against the Official Gazette (Admin → Bridge verification).
 3. A git remote, if you want this pushed (none is configured).

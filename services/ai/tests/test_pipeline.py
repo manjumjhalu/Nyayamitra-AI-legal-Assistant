@@ -99,3 +99,19 @@ def test_title_ignores_cited_precedents_and_court_keeps_city():
     assert s["court"]["value"] == "High Court of Delhi at New Delhi"
     s2 = suggest("IN THE COURT OF THE PRINCIPAL SESSIONS JUDGE, MYSURU\nCriminal Misc. No. 45 of 2020\n", {}, [])
     assert s2["court"]["value"] == "Court of the Principal Sessions Judge, Mysuru"
+
+
+def test_html_render_is_stamped_and_sanitized():
+    import pymupdf
+
+    from app.pipeline.render import html_to_pdf, html_to_text
+
+    html = ("<h2>X vs State on 1 Jan 2024</h2><script>alert(1)</script><p>1. The petition under Section 438 Cr.P.C. is allowed.</p>"
+            + "<p>Paragraph text. </p>" * 120 + '<a href="/doc/1/">Linked case</a><img src="x.png">')
+    pdf, n = html_to_pdf(html, "Source: Indian Kanoon https://indiankanoon.org/doc/1/", "Text rendering; page numbers refer to this rendering")
+    d = pymupdf.open(stream=pdf, filetype="pdf")
+    assert n == d.page_count and n >= 2
+    t1 = d[0].get_text()
+    assert "Source: Indian Kanoon" in t1 and "page 1 of" in t1 and "alert(1)" not in t1 and "Section 438" in t1
+    txt = html_to_text(html)
+    assert "alert" not in txt and "Linked case" in txt and txt.startswith("X vs State")

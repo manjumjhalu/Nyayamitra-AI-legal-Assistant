@@ -33,4 +33,6 @@ export const config = {
   retentionDays: Number(process.env.RETENTION_DAYS ?? 0), // 0 = keep forever
   serveWeb: (process.env.SERVE_WEB ?? (process.env.NODE_ENV === "production" ? "1" : "0")) === "1",
   bindHost: process.env.API_HOST ?? "127.0.0.1",
+  ikToken: process.env.INDIANKANOON_API_TOKEN ?? "",
+  ikDailyLimit: Number(process.env.INDIANKANOON_DAILY_CALL_LIMIT ?? 200),
 };

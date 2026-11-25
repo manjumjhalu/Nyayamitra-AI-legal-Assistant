@@ -14,6 +14,7 @@ import caseRoutes from "./routes/cases.js";
 import chatRoutes from "./routes/chat.js";
 import docRoutes from "./routes/documents.js";
 import researchRoutes from "./routes/research.js";
+import ikanoonRoutes from "./routes/ikanoon.js";
 import { caseFilter } from "./services/access.js";
 import { aiJson } from "./services/aiClient.js";
 
@@ -55,6 +56,7 @@ export function createApp() {
   app.use("/api/chat", chatRoutes);
   app.use("/api/research", researchRoutes);
   app.use("/api/admin", adminRoutes);
+  app.use("/api/ikanoon", ikanoonRoutes);
 
   /** Advocate dashboard aggregate (everything scoped to what the user may see). */
   app.get("/api/dashboard", requireAuth, asyncH(async (req, res) => {
