@@ -24,6 +24,8 @@ Progress: [docs/CHECKLIST.md](docs/CHECKLIST.md) · Test & evaluation results: [
 Deployment: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) · Fine-tuning: [training/README.md](training/README.md) ·
 Loading real judgments: [docs/REAL_CORPUS.md](docs/REAL_CORPUS.md) · Indian Kanoon: [docs/INDIAN_KANOON.md](docs/INDIAN_KANOON.md)
 
+Model health: **AI Model Status** page in the app, or `servicesi\.venv\Scripts\python scripts\diagnose.py` (real inference against every component).
+
 ```
 apps/web        React frontend (5173)
 apps/api        Node API: auth, RBAC, cases, uploads, chat/RAG proxy, admin, audit (4000)

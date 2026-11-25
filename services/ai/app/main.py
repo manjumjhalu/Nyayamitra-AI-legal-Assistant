@@ -33,13 +33,43 @@ async def _warmup():
     import threading
 
     def work():
+        t0 = time.time()
         try:
-            embedder.embed(["warmup"])
-            reranker.rerank("warmup", ["warmup"])
-        except Exception as exc:  # never block startup
-            print("warmup failed:", exc)
+            for name, fn in (("embedder", lambda: embedder.embed(["warmup"])),
+                             ("reranker", lambda: reranker.rerank("warmup", ["warmup"])),
+                             ("ocr", ocr.paddle_available)):
+                fn()
+                WARMUP["loaded"].append(name)
+            WARMUP["state"] = "ready"
+        except Exception as exc:  # never block startup; surface the error in /health
+            WARMUP.update(state="failed", error=f"{type(exc).__name__}: {exc}"[:300])
+        WARMUP["seconds"] = round(time.time() - t0, 1)
 
     threading.Thread(target=work, daemon=True, name="warmup").start()
+
+
+WARMUP: dict = {"state": "warming", "loaded": [], "error": None, "seconds": None}
+_GPU_CACHE: dict = {"at": 0.0, "data": {}}
+
+
+def _gpu_snapshot() -> dict:
+    """nvidia-smi instead of importing torch: /health must never wait on the import lock held by warm-up."""
+    import shutil
+    import subprocess
+
+    if time.time() - _GPU_CACHE["at"] < 10:
+        return _GPU_CACHE["data"]
+    data: dict = {}
+    if shutil.which("nvidia-smi"):
+        try:
+            out = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.used,memory.total,utilization.gpu", "--format=csv,noheader,nounits"],
+                                 capture_output=True, text=True, timeout=3).stdout.strip().splitlines()[0]
+            name, used, total, util = [x.strip() for x in out.split(",")]
+            data = {"name": name, "vram_used_mb": int(used), "vram_free_mb": int(total) - int(used), "vram_total_mb": int(total), "util_pct": int(util)}
+        except Exception:
+            data = {}
+    _GPU_CACHE.update(at=time.time(), data=data)
+    return data
 auth = [Depends(require_internal_token)]
 STARTED = time.time()
 
@@ -47,26 +77,22 @@ STARTED = time.time()
 # ------------------------------------------------------------------ health
 @app.get("/health")
 async def health():
+    """Cheap liveness + readiness summary. Real inference checks live at /diagnostics/run."""
     s = get_settings()
-    gpu = {}
-    try:
-        import torch
-
-        if torch.cuda.is_available():
-            free, total = torch.cuda.mem_get_info()
-            gpu = {"name": torch.cuda.get_device_name(0), "vram_free_mb": free // 2**20, "vram_total_mb": total // 2**20}
-    except Exception:
-        pass
+    ready = WARMUP["state"] == "ready"
     return {
         "ok": True,
+        "ready": ready,
+        "warmup": WARMUP,
         "uptime_s": int(time.time() - STARTED),
         "llm": {"model": s.llm_model, "fallback": s.llm_fallback_model, "num_ctx": s.llm_num_ctx, **(await ollama_status())},
         "embedder": {"model": s.embed_model, "device": s.embed_device, "loaded": embedder.is_loaded()},
         "reranker": {"model": s.rerank_model, **reranker.status()},
         "ner": {"url": s.ner_service_url, **(await ner_client.ner_health())},
-        "ocr": ocr.status(),
+        # ocr.status() imports paddleocr; only call it once warm-up has imported it
+        "ocr": ocr.status() if ready else {"available": None, "primary": None, "state": WARMUP["state"]},
         "vectors": vector.stats(),
-        "gpu": gpu,
+        "gpu": _gpu_snapshot(),
         "jobs": {"queued_or_running": sum(1 for j in ingest.JOBS.values() if j.status in ("queued", "running"))},
     }
 
@@ -88,12 +114,16 @@ async def ingest_document(
     force_ocr: bool = Form(False),
     approved: bool = Form(False),
     ocr_lang: Literal["auto", "en", "kn"] = Form("auto"),
+    source_url: str | None = Form(None),
+    decision_date: str | None = Form(None),
+    case_number: str | None = Form(None),
 ):
     data = await file.read()
     job = ingest.submit(ingest.IngestRequest(
         doc_id=doc_id, repo=repo, org_id=org_id, owner_id=owner_id, case_id=case_id, title=title,
         filename=file.filename or "document", data=data, source=source, court=court, year=year,
         mask_names=mask_names, force_ocr=force_ocr, approved=approved, ocr_lang=ocr_lang,
+        source_url=source_url, decision_date=decision_date, case_number=(case_number or None),
     ))
     invalidate_bm25()
     return {"job_id": job.id, "status": job.status}
@@ -129,7 +159,7 @@ class MetaPatch(DocRef):
 
 @app.post("/documents/meta", dependencies=auth)
 async def patch_meta(body: MetaPatch):
-    allowed = {"approved", "title", "court", "year", "doc_type", "case_id"}
+    allowed = {"approved", "title", "court", "year", "doc_type", "case_id", "source_url", "decision_date", "case_number"}
     patch = {k: v for k, v in body.patch.items() if k in allowed}
     coll = vector.PUBLIC if body.repo == "public" else vector.PRIVATE
     n = vector.update_document_meta(coll, body.doc_id, body.org_id, patch)
@@ -145,6 +175,7 @@ class ScopeIn(BaseModel):
     case_id: str | None = None
     doc_ids: list[str] | None = None
     private_doc_ids: list[str] | None = None
+    include_unapproved_public: bool = False
     court: str | None = None
     doc_type: str | None = None
     year_from: int | None = None
@@ -164,7 +195,7 @@ class ScopeIn(BaseModel):
                 rng["$lte"] = self.year_to
             f["year"] = rng
         return Scope(self.include_public, self.include_private and bool(self.org_id), self.org_id, self.case_id,
-                     self.doc_ids, f or None, self.private_doc_ids)
+                     self.doc_ids, f or None, self.private_doc_ids, self.include_unapproved_public)
 
 
 class QueryIn(BaseModel):
@@ -205,13 +236,14 @@ async def search(body: SearchIn):
         "chunk_id": h["id"], "doc_id": h["meta"].get("doc_id"), "title": h["meta"].get("title"),
         "repo": h["meta"].get("repo"), "doc_type": h["meta"].get("doc_type"), "court": h["meta"].get("court"),
         "year": h["meta"].get("year"), "page_start": h["meta"].get("page_start"), "page_end": h["meta"].get("page_end"),
-        "section": h["meta"].get("section"), "text": h["text"],
+        "section": h["meta"].get("section"), "text": h["text"], "source_url": h["meta"].get("source_url"),
+        "decision_date": h["meta"].get("decision_date"), "case_number": h["meta"].get("case_number"),
         "score": h.get("rerank", h.get("rrf")), "dense_score": h.get("dense_score"), "bm25": h.get("bm25"),
     } for h in ret["results"]]
     if body.group_by_doc:
         docs: dict[str, dict] = {}
         for h in hits:
-            d = docs.setdefault(h["doc_id"], {k: h[k] for k in ("doc_id", "title", "repo", "doc_type", "court", "year")}
+            d = docs.setdefault(h["doc_id"], {k: h[k] for k in ("doc_id", "title", "repo", "doc_type", "court", "year", "source_url", "decision_date", "case_number")}
                                 | {"best_score": h["score"], "passages": []})
             d["passages"].append({k: h[k] for k in ("chunk_id", "page_start", "page_end", "section", "text", "score")})
         return {"documents": list(docs.values()), "diagnostics": ret["diagnostics"]}
@@ -425,8 +457,27 @@ async def render_html(body: RenderIn):
 
     if body.as_text:
         return {"text": render.html_to_text(body.html)}
-    pdf, pages = render.html_to_pdf(body.html, body.header, body.footer_note)
-    return {"pdf_base64": base64.b64encode(pdf).decode(), "pages": pages}
+    pdf, pages, chk = render.html_to_pdf_checked(body.html, body.header, body.footer_note)
+    return {"pdf_base64": base64.b64encode(pdf).decode(), "pages": pages, **chk}
+
+
+class DiagIn(BaseModel):
+    only: Literal["llm", "embedder", "reranker", "ner", "ocr", "chroma"] | None = None
+
+
+@app.post("/diagnostics/run", dependencies=auth)
+async def diagnostics_run(body: DiagIn):
+    """Runs REAL inference probes (all, or one component) and returns validated results."""
+    from . import diagnostics
+
+    return await diagnostics.run_all(body.only)
+
+
+@app.get("/diagnostics", dependencies=auth)
+async def diagnostics_last():
+    from . import diagnostics
+
+    return diagnostics.last()
 
 
 @app.post("/models/unload", dependencies=auth)

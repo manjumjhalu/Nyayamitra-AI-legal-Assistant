@@ -15,6 +15,7 @@ import chatRoutes from "./routes/chat.js";
 import docRoutes from "./routes/documents.js";
 import researchRoutes from "./routes/research.js";
 import ikanoonRoutes from "./routes/ikanoon.js";
+import systemRoutes from "./routes/system.js";
 import { caseFilter } from "./services/access.js";
 import { aiJson } from "./services/aiClient.js";
 
@@ -46,7 +47,7 @@ export function createApp() {
   app.use("/api", apiLimiter);
 
   app.get("/api/health", asyncH(async (_req, res) => {
-    const ai = await aiJson("/health", undefined, 5000).catch((e) => ({ ok: false, error: (e as Error).message }));
+    const ai = await aiJson("/health", undefined, 15000).catch((e) => ({ ok: false, error: (e as Error).message }));
     res.json({ ok: true, api: "nyayamitra", ai });
   }));
 
@@ -57,6 +58,7 @@ export function createApp() {
   app.use("/api/research", researchRoutes);
   app.use("/api/admin", adminRoutes);
   app.use("/api/ikanoon", ikanoonRoutes);
+  app.use("/api/system", systemRoutes);
 
   /** Advocate dashboard aggregate (everything scoped to what the user may see). */
   app.get("/api/dashboard", requireAuth, asyncH(async (req, res) => {

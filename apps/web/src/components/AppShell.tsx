@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { BookOpenText, Briefcase, FileStack, Gauge, LogOut, Menu, MessagesSquare, Settings2, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
+import { Activity, BookOpenText, Briefcase, FileStack, Gauge, LogOut, Menu, MessagesSquare, Settings2, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
 import { useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../lib/auth";
@@ -14,6 +14,7 @@ const NAV = [
   { to: "/app/workspace", label: "AI Workspace", icon: MessagesSquare },
   { to: "/app/research", label: "Legal Research", icon: BookOpenText },
   { to: "/app/drafting", label: "Drafting", icon: Sparkles },
+  { to: "/app/status", label: "AI Model Status", icon: Activity },
 ];
 
 export default function AppShell() {

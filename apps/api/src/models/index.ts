@@ -84,6 +84,9 @@ const documentSchema = new Schema(
     language: String,
     docType: { type: String, index: true },
     classification: Schema.Types.Mixed,
+    decisionDate: Date,          // judgment / order date (from the source, e.g. Indian Kanoon publishdate)
+    caseNumber: { type: String, maxlength: 300 }, // official case number from the source
+    citation: { type: String, maxlength: 300 },   // reporter citation, only when the source provides one
     suggestedMeta: Schema.Types.Mixed, // {court, year, title} each {value, basis}; pre-fills for admin approval
     license: { type: String, maxlength: 300 }, // usage terms for public-repository material
     status: { type: String, enum: ["uploaded", "queued", "processing", "processed", "failed"], default: "uploaded", index: true },
@@ -281,6 +284,38 @@ const ikUsageSchema = new Schema(
   opts,
 );
 
+/* Last real-inference health probe per component (persisted so history survives AI-service restarts) */
+const modelHealthSchema = new Schema(
+  {
+    component: { type: String, required: true, unique: true },
+    ok: Boolean,
+    model: String,
+    device: String,
+    latencyMs: Number,
+    detail: String,
+    error: String,
+    checkedAt: Date,
+    lastSuccessAt: Date,
+  },
+  opts,
+);
+
+/* Saved Indian Kanoon references (bookmarks; metadata only, no judgment text) */
+const savedRefSchema = new Schema(
+  {
+    userId: { type: ObjectId, ref: "User", required: true, index: true },
+    orgId: { type: ObjectId, ref: "Organization", required: true },
+    tid: { type: String, required: true },
+    title: { type: String, maxlength: 400 },
+    court: String,
+    date: String,
+    url: String,
+    note: { type: String, maxlength: 1000 },
+  },
+  opts,
+);
+savedRefSchema.index({ userId: 1, tid: 1 }, { unique: true });
+
 const bridgeOverrideSchema = new Schema(
   {
     old: String,
@@ -308,6 +343,8 @@ export const AuditLog = mongoose.model("AuditLog", auditSchema, "audit_logs");
 export const Evaluation = mongoose.model("Evaluation", evaluationSchema, "evaluations");
 export const EvalDataset = mongoose.model("EvalDataset", evalDatasetSchema, "eval_datasets");
 export const IkCache = mongoose.model("IkCache", ikCacheSchema, "ik_cache");
+export const ModelHealth = mongoose.model("ModelHealth", modelHealthSchema, "model_health");
+export const SavedRef = mongoose.model("SavedRef", savedRefSchema, "saved_references");
 export const IkUsage = mongoose.model("IkUsage", ikUsageSchema, "ik_usage");
 export const BridgeOverride = mongoose.model("BridgeOverride", bridgeOverrideSchema, "bridge_overrides");
 

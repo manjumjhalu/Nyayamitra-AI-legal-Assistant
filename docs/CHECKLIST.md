@@ -20,6 +20,7 @@ Legend: ✅ implemented & tested · 🟡 implemented, partially verified · ⬜ 
 | 12 | Frontend–backend integration | ✅ | verified in the browser, dev and production builds |
 | 13 | Security, evaluation, optimisation | ✅ | evaluation harness + admin dashboard; CSP; warm-up; 49 tests |
 | 14 | Deployment & docs | ✅ | `start-prod.ps1`, `stop.ps1`, `backup.ps1` (all run); [DEPLOYMENT.md](DEPLOYMENT.md) |
+| 17 | Real-data acceptance + model health | ✅ | real-inference diagnostics, AI Model Status page, 5 real SC judgments, real PDF upload, synthetic data withdrawn; see TESTING.md |
 | 16 | Indian Kanoon integration | ✅ | search / preview / import with cache, daily cap, cost audit, attribution; live-tested; [INDIAN_KANOON.md](INDIAN_KANOON.md) |
 | 15 | Real-corpus readiness | ✅ | bulk importer with provenance manifest, batch approval with suggested metadata, in-app labelled question sets; [REAL_CORPUS.md](REAL_CORPUS.md) |
 

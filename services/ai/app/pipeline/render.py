@@ -10,7 +10,12 @@ import re
 
 import pymupdf
 
-_DROP = re.compile(r"<(script|style|iframe|object|embed|form|noscript)\b.*?</\1\s*>", re.I | re.S)
+_DROP = re.compile(r"<(script|style|iframe|object|embed|noscript|head)\b.*?</\1\s*>", re.I | re.S)
+# Some court sites (old ASP.NET pages) put the whole judgment inside <form><textarea>…</textarea></form>:
+# unwrap forms and turn textareas into preformatted text instead of discarding them.
+_FORM_TAG = re.compile(r"</?form\b[^>]*>", re.I)
+_INPUT = re.compile(r"<(input|button|select)\b[^>]*>", re.I)
+_TEXTAREA = re.compile(r"<textarea\b[^>]*>(.*?)</textarea\s*>", re.I | re.S)
 _IMG = re.compile(r"<img\b[^>]*>", re.I)
 _LINK_OPEN = re.compile(r"<a\b[^>]*>", re.I)
 CSS = """
@@ -23,12 +28,22 @@ blockquote { margin-left: 18pt; }
 
 def sanitize(html: str) -> str:
     html = _DROP.sub("", html)
+    html = _TEXTAREA.sub(lambda m: "<pre>" + m.group(1) + "</pre>", html)
+    html = _FORM_TAG.sub("", html)
+    html = _INPUT.sub("", html)
     html = _IMG.sub("", html)
     html = _LINK_OPEN.sub("", html).replace("</a>", "")  # keep link text, drop navigation targets
     return html
 
 
 def html_to_pdf(html: str, header: str, footer_note: str) -> tuple[bytes, int]:
+    pdf, n, _ = html_to_pdf_checked(html, header, footer_note)
+    return pdf, n
+
+
+def html_to_pdf_checked(html: str, header: str, footer_note: str) -> tuple[bytes, int, dict]:
+    """Like html_to_pdf, but also reports how much of the source text survived rendering, so callers can
+    reject renderings that silently lost the content."""
     buf = io.BytesIO()
     writer = pymupdf.DocumentWriter(buf)
     story = pymupdf.Story(html=sanitize(html), user_css=CSS)
@@ -46,9 +61,11 @@ def html_to_pdf(html: str, header: str, footer_note: str) -> tuple[bytes, int]:
     for i, page in enumerate(doc, 1):
         page.insert_text((54, 38), header[:150], fontsize=7.5, color=(0.35, 0.35, 0.35))
         page.insert_text((54, mediabox.height - 30), f"{footer_note}  ·  page {i} of {n}"[:170], fontsize=7.5, color=(0.35, 0.35, 0.35))
+    stamp = len(header[:150]) + len(footer_note) + 20
+    rendered_chars = max(0, sum(len(p.get_text()) for p in doc) - n * stamp)
     out = doc.tobytes(garbage=3, deflate=True)
     doc.close()
-    return out, n
+    return out, n, {"source_chars": len(html_to_text(html)), "rendered_chars": rendered_chars}
 
 
 def html_to_text(html: str, limit: int = 200_000) -> str:

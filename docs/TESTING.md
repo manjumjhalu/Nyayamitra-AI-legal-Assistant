@@ -1,5 +1,43 @@
 # Test & Evaluation Results — 2026-11-25
 
+## Real-data acceptance (Indian Kanoon judgments, live models)
+
+**Diagnosis first** (`scripts/diagnose.py`, real inference against every component): all models answered
+correctly. The one real fault was that **the AI service reported itself unreachable while starting up**:
+`/health` imported torch to read GPU memory while the warm-up thread held the import lock, which exceeded
+Node's 5 s timeout. Fixed: `/health` no longer imports torch (uses nvidia-smi), it reports warm-up state,
+and Node waits 15 s. After the fix, health answers in about 60 ms during and after warm-up.
+
+| Acceptance criterion | Evidence |
+|---|---|
+| 1. Real Indian Kanoon judgments searchable | 5 Supreme Court judgments found via the API's `title:` filter and imported: Arnesh Kumar (2014), Shreya Singhal (2015), Sushila Aggarwal (2020), Vineeta Sharma (2020), Satender Kumar Antil (2022); each with court, decision date, case number where IK has one, and its indiankanoon.org URL |
+| 2. Real judgment content processed | court PDFs: 85 / 121 / 133 pages with official pagination; HTML court copies rendered (7 / 55 pages) |
+| 3. Llama 3 local responses | llama3.1 8B Q4_K_M answers every question; startup probe and dashboard show its real reply |
+| 4. InLegal-SBERT embeddings | 768-d, normalised, deterministic; cos(related legal)=0.853 > cos(unrelated)=0.611 |
+| 5. Legal NER | en_legal_ner_trf on the real 85-page judgment: 14 entity types (COURT 22, JUDGE 9, PRECEDENT 25, PROVISION 25, …) |
+| 6. ChromaDB retrieval | real passages retrieved with pages and paragraphs (e.g. Shreya Singhal pp. 43–44 para 95) |
+| 7. RAG with traceable sources | answers cite [S#] with case title, court, decision date, pages/paragraphs and the Indian Kanoon URL; §66A answer groundedness 1.0; the Ayodhya question (not in the knowledge base) was **declined** |
+| 8. Advocate PDF upload | a real Supreme Court court PDF uploaded into a case: 85 pp, 119 vectors, case-chat answer cites pp. 3–4, 48, 84–85 |
+| 9. Private isolation | another organisation: HTTP 404 on the document and 0 private sources in its answers |
+| 10. Genuine health monitoring | AI Model Status page: "connected" only after a real probe; test proves all models show "disconnected" when the AI service is down |
+
+Bugs found by the real data, all fixed with tests:
+- **Court copies inside ASP.NET `<form><textarea>` rendered empty** (1 page, no text) because the sanitiser
+  dropped forms. Forms are now unwrapped and textareas kept; renderings that lose >50% of the text fall back to
+  the Indian Kanoon text.
+- **Search titles contained highlight HTML** (`The <b>State</b> Of Bihar`); now stripped to plain text everywhere.
+- **Compound questions missed half their evidence.** "Which categories… and within what time…" never retrieved
+  the bail-timeline directions (pp. 84–85). Questions are now decomposed into parts, each retrieved separately.
+  The relevance window widened from 3.0 to 4.0 because 3.0 dropped that passage (score 2.88 vs best 6.67).
+- **Synthetic test fixtures were in the public repository.** All 7 withdrawn (rejected with a reason, reversible);
+  the public knowledge base now holds only Indian Kanoon judgments.
+
+Known limitation: with the same retrieved passages, the 8B model's wording varies between runs. One run
+described all four bail categories precisely, another less so. The verifier rates such answers "medium".
+
+Indian Kanoon spend for all development and tests: ₹9.82 of the ₹500 free credit.
+
+
 ## Automated suites — 51 tests passing
 
 | Suite | Command | Result |

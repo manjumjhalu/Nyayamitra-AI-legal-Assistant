@@ -198,7 +198,8 @@ r.post("/evaluations", asyncH(async (req, res) => {
   }
   if (!documentId) throw new HttpError(400, "documentId required");
   const d = await evalDoc(req, documentId);
-  const scope = d.repo === "public" ? { include_public: true, include_private: false } : { include_public: false, include_private: true, org_id: String(d.orgId) };
+  // admin-only: benchmarks may target public documents that are not (or no longer) approved, e.g. test fixtures
+  const scope = d.repo === "public" ? { include_public: true, include_private: false, include_unapproved_public: true } : { include_public: false, include_private: true, org_id: String(d.orgId) };
   const out = await aiJson("/eval/run", { dataset: items ? undefined : body.dataset, items, doc_id: String(d._id), scope, mode: body.mode, rerank: body.rerank }, 1_800_000);
   const e = await Evaluation.create({ mode: body.mode, dataset: datasetName, documentId: d._id, documentTitle: d.title, summary: out.summary,
     rows: out.rows, config: { rerank: body.rerank, scope: d.repo }, createdBy: req.user!.id });

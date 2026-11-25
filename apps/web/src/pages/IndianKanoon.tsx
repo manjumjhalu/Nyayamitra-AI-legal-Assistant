@@ -1,4 +1,4 @@
-import { BookmarkPlus, ExternalLink, Eye, Globe, Search } from "lucide-react";
+import { Bookmark, BookmarkCheck, BookmarkPlus, ExternalLink, Eye, Globe, Search, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Empty, ErrorNote, Modal, Panel, Spinner } from "../components/ui";
@@ -21,7 +21,15 @@ export function IkAttribution({ className = "" }: { className?: string }) {
 export default function IndianKanoonTab() {
   const { user } = useAuth();
   const [status, setStatus] = useState<any>(null);
-  const [f, setF] = useState({ query: "", court: "", fromDate: "", toDate: "" });
+  const [f, setF] = useState({ query: "", court: "", fromDate: "", toDate: "", category: "", year: "", title: "" });
+  const [saved, setSaved] = useState<any[]>([]);
+  const loadSaved = () => api("/ikanoon/saved").then((r) => setSaved(r.saved)).catch(() => null);
+  const isSaved = (tid: string) => saved.some((x) => x.tid === tid);
+  async function toggleSave(d: any) {
+    if (isSaved(d.tid)) await api(`/ikanoon/saved/${d.tid}`, { method: "DELETE" });
+    else await api("/ikanoon/saved", { json: { tid: d.tid, title: d.title, court: d.court, date: d.date } });
+    loadSaved();
+  }
   const [res, setRes] = useState<any>(null);
   const [page, setPage] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -29,14 +37,15 @@ export default function IndianKanoonTab() {
   const [preview, setPreview] = useState<any>(null);
   const [importing, setImporting] = useState<any>(null);
 
-  useEffect(() => { api("/ikanoon/status").then(setStatus).catch(setErr); }, []);
+  useEffect(() => { api("/ikanoon/status").then(setStatus).catch(setErr); loadSaved(); }, []);
 
   async function search(p = 0) {
-    if (f.query.trim().length < 2) return;
+    if (f.query.trim().length < 2 && !f.category && f.title.trim().length < 2) return;
     setBusy(true); setErr(null);
     try {
       const body: any = { query: f.query, page: p };
-      for (const k of ["court", "fromDate", "toDate"] as const) if (f[k]) body[k] = f[k];
+      for (const k of ["court", "fromDate", "toDate", "category", "title"] as const) if (f[k]) body[k] = f[k];
+      if (f.year && !f.fromDate && !f.toDate) body.year = Number(f.year);
       const r = await api("/ikanoon/search", { json: body });
       setRes(r); setPage(p); setStatus((s: any) => ({ ...s, usage: r.usage }));
     } catch (e) { setErr(e); } finally { setBusy(false); }
@@ -57,22 +66,30 @@ export default function IndianKanoonTab() {
         <IkAttribution />
         {u && <span className="text-xs text-dim">Today: {u.calls}/{u.limit} paid calls · ₹{u.costInr.toFixed(2)} · search ₹{status.prices.search} · document ₹{status.prices.doc} (repeat views are cached and free)</span>}
       </div>
-      <form onSubmit={(e) => { e.preventDefault(); search(0); }} className="glass grid gap-2 rounded-2xl p-3 md:grid-cols-[1fr_200px_150px_150px_auto]">
+      <form onSubmit={(e) => { e.preventDefault(); search(0); }} className="glass grid gap-2 rounded-2xl p-3 md:grid-cols-[1fr_190px_170px_110px_auto] xl:grid-cols-[1fr_190px_170px_110px_140px_140px_auto]">
         <div className="flex items-center gap-2"><Search className="ml-2 h-5 w-5 shrink-0 text-gold" />
           <input className="w-full bg-transparent px-1 py-2 outline-none placeholder:text-dim" value={f.query} onChange={(e) => setF({ ...f, query: e.target.value })}
             placeholder='e.g. anticipatory bail "cooperated with investigation"' aria-label="Search Indian Kanoon" /></div>
         <select className="field" value={f.court} onChange={(e) => setF({ ...f, court: e.target.value })} aria-label="Court">
           <option value="">All courts &amp; laws</option>{status && Object.entries(status.courts).map(([k, v]) => <option key={k} value={k}>{v as string}</option>)}</select>
-        <input className="field" type="date" value={f.fromDate} onChange={(e) => setF({ ...f, fromDate: e.target.value })} aria-label="From date" title="Decided on or after" />
-        <input className="field" type="date" value={f.toDate} onChange={(e) => setF({ ...f, toDate: e.target.value })} aria-label="To date" title="Decided on or before" />
-        <button className="btn btn-gold" disabled={busy || f.query.trim().length < 2}>{busy ? <Spinner /> : "Search"}</button>
+        <select className="field" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} aria-label="Case category">
+          <option value="">Any category</option>{status?.categories && Object.entries(status.categories).map(([k, v]) => <option key={k} value={k}>{v as string}</option>)}</select>
+        <select className="field" value={f.year} onChange={(e) => setF({ ...f, year: e.target.value, fromDate: "", toDate: "" })} aria-label="Year">
+          <option value="">Any year</option>{Array.from({ length: 2026 - 1950 + 1 }, (_, i) => 2026 - i).map((y) => <option key={y} value={y}>{y}</option>)}</select>
+        <input className="field hidden xl:block" type="date" value={f.fromDate} onChange={(e) => setF({ ...f, fromDate: e.target.value, year: "" })} aria-label="From date" title="Decided on or after" />
+        <input className="field hidden xl:block" type="date" value={f.toDate} onChange={(e) => setF({ ...f, toDate: e.target.value, year: "" })} aria-label="To date" title="Decided on or before" />
+        <button className="btn btn-gold" disabled={busy || (f.query.trim().length < 2 && !f.category && f.title.trim().length < 2)}>{busy ? <Spinner /> : "Search"}</button>
       </form>
+      <div className="flex flex-wrap items-center gap-2">
+        <input className="field !w-72" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Case name contains (e.g. Arnesh Kumar)" aria-label="Case name contains" />
+        <span className="text-xs text-dim">Best way to find a specific known judgment.</span>
+      </div>
       <p className="text-xs text-dim">Operators: quotes for phrases, <code>ANDD</code> / <code>ORR</code> / <code>NOTT</code> (with spaces). Results come from Indian Kanoon and are not in NyāyaMitra's index until you add them.</p>
       <ErrorNote error={err} />
 
       {res && (res.docs.length === 0 ? <Panel><Empty title="No results">Try fewer words or remove filters.</Empty></Panel> : (
         <div className="space-y-3">
-          <div className="text-xs text-dim">{res.found} · page {res.page + 1}{res.cached ? " · from cache (free)" : ` · ₹${res.costInr}`}</div>
+          <div className="text-xs text-dim">{res.found} · page {res.page + 1}{res.cached ? " · from cache (free)" : ` · ₹${res.costInr}`} · query sent: <code className="text-mist">{res.formInput}</code></div>
           {res.docs.map((d: any) => (
             <div key={d.tid} className="glass rounded-2xl p-5">
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -87,6 +104,8 @@ export default function IndianKanoonTab() {
               <div className="mt-3 flex flex-wrap gap-2">
                 <button className="btn btn-ghost !py-1.5 text-xs" onClick={() => openPreview(d.tid)}><Eye className="h-3.5 w-3.5" /> Preview</button>
                 <button className="btn btn-gold !py-1.5 text-xs" onClick={() => setImporting(d)}><BookmarkPlus className="h-3.5 w-3.5" /> Add to NyāyaMitra</button>
+                <button className="btn btn-ghost !py-1.5 text-xs" onClick={() => toggleSave(d)} aria-pressed={isSaved(d.tid)}>
+                  {isSaved(d.tid) ? <><BookmarkCheck className="h-3.5 w-3.5 text-gold" /> Saved</> : <><Bookmark className="h-3.5 w-3.5" /> Save reference</>}</button>
                 <a className="btn btn-ghost !py-1.5 text-xs" href={d.url} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" /> indiankanoon.org</a>
               </div>
             </div>
@@ -97,6 +116,22 @@ export default function IndianKanoonTab() {
           </div>
         </div>
       ))}
+
+      <Panel eyebrow="Your bookmarks" title={`Saved references (${saved.length})`} bodyClass="p-0">
+        {saved.length === 0 ? <p className="px-5 py-4 text-sm text-mist">Save judgments from the results to keep a verifiable reading list (title, court, date and Indian Kanoon link).</p> : (
+          <ul className="divide-y divide-white/5">{saved.map((x) => (
+            <li key={x.tid} className="flex items-center justify-between gap-3 px-5 py-3">
+              <div className="min-w-0"><div className="truncate text-sm">{x.title}</div><div className="text-xs text-dim">{x.court} · {x.date}</div></div>
+              <div className="flex shrink-0 gap-1">
+                <button className="btn btn-ghost !px-2 !py-1 text-xs" onClick={() => openPreview(x.tid)}><Eye className="h-3.5 w-3.5" /></button>
+                <button className="btn btn-ghost !px-2 !py-1 text-xs" onClick={() => setImporting({ tid: x.tid, title: x.title })}><BookmarkPlus className="h-3.5 w-3.5" /></button>
+                <a className="btn btn-ghost !px-2 !py-1 text-xs" href={x.url} target="_blank" rel="noreferrer" aria-label="Open on indiankanoon.org"><ExternalLink className="h-3.5 w-3.5" /></a>
+                <button className="btn btn-ghost !px-2 !py-1 text-xs" aria-label="Remove" onClick={() => toggleSave(x)}><Trash2 className="h-3.5 w-3.5" /></button>
+              </div>
+            </li>
+          ))}</ul>
+        )}
+      </Panel>
 
       <Modal open={!!preview} onClose={() => setPreview(null)} title={preview?.title ?? "Loading…"} wide>
         {preview?.loading ? <Spinner /> : preview && (
@@ -118,7 +153,7 @@ export default function IndianKanoonTab() {
 
 function ImportDialog({ doc, isAdmin, onClose, onDone }: { doc: any; isAdmin: boolean; onClose: () => void; onDone: () => void }) {
   const [cases, setCases] = useState<any[]>([]);
-  const [target, setTarget] = useState<"case" | "public">("case");
+  const [target, setTarget] = useState<"case" | "public">(isAdmin ? "public" : "case");
   const [caseId, setCaseId] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<unknown>(null);

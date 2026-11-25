@@ -36,6 +36,17 @@ Restart the API. **Legal Research → Indian Kanoon** shows whether it's enabled
 - **Provenance.** Imported documents record `source = Indian Kanoon API (<basis>)`,
   `sourceUrl = https://indiankanoon.org/doc/<id>/` and the licence note.
 
+## Search options
+
+Keywords plus: court, **case category** (criminal, civil, constitutional, bail, property, cybercrime/IT Act,
+IPC, BNS; each adds a required phrase, and the exact query sent is shown), **year** or a date range, and
+**case name contains** (Indian Kanoon's `title:` filter, the reliable way to find a known judgment; free-text
+search ranks recent cases first). **Save reference** keeps metadata-only bookmarks. Admins import straight
+into the public knowledge base (then approve).
+
+Seeding real judgments: `node scripts/seed-ikanoon.mjs` (admin credentials in env). Targets are matched by
+title and skipped, never substituted, if not found.
+
 ## Attribution (required by the API terms)
 
 The terms require clear "powered by IKanoon" attribution wherever its content is shown or used for answers.

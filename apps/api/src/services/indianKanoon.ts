@@ -71,21 +71,41 @@ export async function ikCall<T = any>(ep: Endpoint, path: string, params: Record
   return { data: data as T, cached: false, costInr: IK_PRICES_INR[ep] };
 }
 
+/** Case categories map to a required phrase in the query (shown to the user via the returned formInput). */
+export const IK_CATEGORIES: Record<string, { label: string; term: string }> = {
+  criminal: { label: "Criminal", term: '"criminal"' },
+  civil: { label: "Civil", term: '"civil"' },
+  constitutional: { label: "Constitutional (Art. 226 / 32)", term: '"Article 226"' },
+  bail: { label: "Bail matters", term: '"bail"' },
+  property: { label: "Property disputes", term: '"property"' },
+  cybercrime: { label: "Cybercrime (IT Act)", term: '"Information Technology Act"' },
+  ipc: { label: "IPC cases", term: '"Indian Penal Code"' },
+  bns: { label: "BNS cases", term: '"Bharatiya Nyaya Sanhita"' },
+};
+
 /** Builds formInput with the in-query filter syntax the API actually honours. */
-export function buildQuery(q: { query: string; court?: string; fromDate?: string; toDate?: string; title?: string; cite?: string; author?: string }) {
+export function buildQuery(q: { query: string; court?: string; fromDate?: string; toDate?: string; title?: string; cite?: string; author?: string; category?: string; year?: number }) {
   const toIk = (d?: string) => {
     if (!d) return undefined;
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d); // accept ISO from <input type=date>
     return m ? `${Number(m[3])}-${Number(m[2])}-${m[1]}` : d;
   };
   const parts = [q.query.trim()];
+  if (q.category && IK_CATEGORIES[q.category]) parts.push(IK_CATEGORIES[q.category].term);
+  if (q.year && !q.fromDate && !q.toDate) { q = { ...q, fromDate: `1-1-${q.year}`, toDate: `31-12-${q.year}` }; }
   if (q.court) parts.push(`doctypes:${q.court}`);
   if (q.fromDate) parts.push(`fromdate:${toIk(q.fromDate)}`);
   if (q.toDate) parts.push(`todate:${toIk(q.toDate)}`);
-  if (q.title) parts.push(`title:${q.title}`);
+  if (q.title) parts.push(`title:${/\s/.test(q.title.trim()) ? `"${q.title.trim()}"` : q.title.trim()}`);
   if (q.cite) parts.push(`cite:${q.cite}`);
   if (q.author) parts.push(`author:${q.author}`);
   return parts.filter(Boolean).join(" ");
+}
+
+/** Titles come back with highlight markup (e.g. "The <b>State</b> Of Bihar"); store and show plain text only. */
+export function plainText(s: unknown): string {
+  return String(s ?? "").replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
 }
 
 /** Only <b> survives in search headlines; everything else is stripped (rendered as HTML in the UI). */

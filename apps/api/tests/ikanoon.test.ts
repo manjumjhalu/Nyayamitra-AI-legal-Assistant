@@ -32,6 +32,12 @@ describe("Indian Kanoon helpers", () => {
     expect(buildQuery({ query: "anticipatory bail", court: "karnataka", fromDate: "2024-01-05", toDate: "31-12-2024" }))
       .toBe("anticipatory bail doctypes:karnataka fromdate:5-1-2024 todate:31-12-2024");
   });
+  it("strips highlight markup from titles and quotes multi-word case names", async () => {
+    const { plainText } = await import("../src/services/indianKanoon.js");
+    expect(plainText("Kahkashan Kausar vs The <b>State</b> Of <b>Bihar</b> &amp; Ors")).toBe("Kahkashan Kausar vs The State Of Bihar & Ors");
+    expect(buildQuery({ query: "", title: "Arnesh Kumar", court: "supremecourt" })).toBe("doctypes:supremecourt title:\"Arnesh Kumar\"");
+    expect(buildQuery({ query: "bail", category: "bail", year: 2023 })).toBe('bail "bail" fromdate:1-1-2023 todate:31-12-2023');
+  });
   it("keeps only <b> in headlines", () => {
     expect(safeHeadline('<b>bail</b> <script>x()</script><img src=x onerror=1> <a href="y">granted</a>')).toBe("<b>bail</b> x() granted");
   });

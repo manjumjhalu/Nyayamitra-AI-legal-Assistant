@@ -3,6 +3,7 @@ import { createApp } from "./app.js";
 import { config } from "./config.js";
 import { startIngestWorker } from "./services/ingestWorker.js";
 import { startRetentionJob } from "./services/retention.js";
+import { initialProbe } from "./routes/system.js";
 
 async function main() {
   await mongoose.connect(config.mongoUri, { serverSelectionTimeoutMS: 8000 });
@@ -11,6 +12,7 @@ async function main() {
   app.listen(config.port, config.bindHost, () => console.log(`NyayaMitra API listening on http://${config.bindHost}:${config.port}${config.serveWeb ? " (serving web build)" : ""}`));
   startIngestWorker();
   startRetentionJob();
+  if (process.env.NODE_ENV !== "test") void initialProbe();
 }
 
 main().catch((e) => {

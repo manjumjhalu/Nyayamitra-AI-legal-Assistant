@@ -115,3 +115,23 @@ def test_html_render_is_stamped_and_sanitized():
     assert "Source: Indian Kanoon" in t1 and "page 1 of" in t1 and "alert(1)" not in t1 and "Section 438" in t1
     txt = html_to_text(html)
     assert "alert" not in txt and "Linked case" in txt and txt.startswith("X vs State")
+
+
+def test_court_copy_inside_aspnet_form_textarea_is_kept():
+    from app.pipeline.render import html_to_pdf_checked
+
+    body = "IN THE SUPREME COURT OF INDIA\nCRIMINAL APPEAL NO. 1277 OF 2014\n" + ("The appellant apprehends arrest under Section 498A IPC.\n" * 80)
+    html = f'<html><head><title>imgs</title><script>x()</script></head><body><form action="imgst.aspx"><input type="hidden" value="z"><textarea>{body}</textarea></form></body></html>'
+    pdf, n, chk = html_to_pdf_checked(html, "hdr", "ftr")
+    assert chk["source_chars"] > 3000 and chk["rendered_chars"] > 0.8 * chk["source_chars"], chk
+
+
+def test_compound_questions_are_decomposed():
+    from app.rag.answer import decompose
+
+    q = "Into which categories did the Court classify offences for the purpose of bail, and within what time should bail applications be decided?"
+    assert decompose(q) == ["Into which categories did the Court classify offences for the purpose of bail",
+                            "within what time should bail applications be decided"]
+    assert decompose("Was the petition under Section 482 allowed or dismissed?") == ["Was the petition under Section 482 allowed or dismissed?"]
+    assert decompose("What are the facts and circumstances of the case?") == ["What are the facts and circumstances of the case?"]
+    assert len(decompose("What did the court direct the trial court to do? Also, what is the punishment under Section 302 IPC?")) == 2

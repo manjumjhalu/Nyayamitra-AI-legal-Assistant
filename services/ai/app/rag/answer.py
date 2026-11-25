@@ -29,7 +29,12 @@ def _source_label(i: int, hit: dict) -> str:
     pages = f"p. {m.get('page_start')}" if m.get("page_start") == m.get("page_end") else f"pp. {m.get('page_start')}-{m.get('page_end')}"
     repo = "Case file" if m.get("repo") == "private" else "Public repository"
     sec = f", section: {m['section']}" if m.get("section") and m["section"] != "BODY" else ""
-    return f"[S{i}] {m.get('title', 'Untitled')} ({repo}, {pages}{sec})"
+    para = ""
+    if m.get("para_start"):
+        para = f", para {m['para_start']}" + (f"-{m['para_end']}" if m.get("para_end") and m["para_end"] != m["para_start"] else "")
+    court = f"{m['court']}, " if m.get("court") else ""
+    date = f"decided {m['decision_date']}, " if m.get("decision_date") else (f"{m['year']}, " if m.get("year") else "")
+    return f"[S{i}] {m.get('title', 'Untitled')} ({court}{date}{repo}, {pages}{para}{sec})"
 
 
 def pack_context(hits: list[dict], budget_tokens: int) -> tuple[str, list[dict]]:
@@ -169,18 +174,55 @@ def _source_payload(i: int, hit: dict) -> dict:
         "court": m.get("court"),
         "year": m.get("year"),
         "source": m.get("source"),
+        "source_url": m.get("source_url"),
+        "decision_date": m.get("decision_date"),
+        "case_number": m.get("case_number"),
+        "para_start": m.get("para_start"),
+        "para_end": m.get("para_end"),
         "text": hit["text"],
         "scores": {k: (round(hit[k], 4) if isinstance(hit.get(k), float) else hit.get(k))
                    for k in ("dense_score", "bm25", "rrf", "rerank")},
     }
 
 
+_SPLIT_AT = re.compile(
+    r"\?\s+|;\s+|,?\s+and\s+(?=(?:what|which|when|where|who|whom|whose|why|how|within|whether|is|are|was|were|did|does|do|can|could|should|would|has|have)\b)",
+    re.I)
+
+
+def decompose(question: str) -> list[str]:
+    """Split a compound question into its parts ("Which categories…, and within what time…?").
+    Measured on a real 85-page judgment: retrieving for the whole compound question missed the passage that
+    answers its second half, while each part alone retrieved its passage in the top 2."""
+    parts = [p.strip(" ,.?") for p in _SPLIT_AT.split(question.strip()) if p and p.strip(" ,.?")]
+    parts = [p for p in parts if len(p.split()) >= 3]
+    return parts if len(parts) > 1 else [question]
+
+
 def prepare(question: str, scope: Scope, top_k: int | None = None) -> dict:
     s = get_settings()
-    ret = retrieve(question, scope, top_k=top_k or s.rag_top_k, candidate_k=s.rag_candidate_k)
-    hits = filter_relevant(ret["results"])
+    k = top_k or s.rag_top_k
+    parts = decompose(question)
+    if len(parts) == 1:
+        ret = retrieve(question, scope, top_k=k, candidate_k=s.rag_candidate_k)
+        hits, diag = filter_relevant(ret["results"]), ret["diagnostics"]
+    else:
+        # retrieve evidence for every part, then interleave so each part keeps its best passages
+        per_part = []
+        diag = {"sub_questions": parts, "parts": []}
+        for p in parts:
+            ret = retrieve(p, scope, top_k=max(3, k // len(parts) + 1), candidate_k=s.rag_candidate_k)
+            per_part.append(filter_relevant(ret["results"]))
+            diag["parts"].append(ret["diagnostics"])
+        hits, seen = [], set()
+        for rank in range(max((len(x) for x in per_part), default=0)):
+            for lst in per_part:
+                if rank < len(lst) and lst[rank]["id"] not in seen:
+                    seen.add(lst[rank]["id"])
+                    hits.append(lst[rank])
+        hits = hits[: k + 2]
     context, kept = pack_context(hits, s.rag_context_token_budget)
-    return {"hits": kept, "context": context, "diagnostics": ret["diagnostics"]}
+    return {"hits": kept, "context": context, "diagnostics": diag}
 
 
 _GREETING = re.compile(

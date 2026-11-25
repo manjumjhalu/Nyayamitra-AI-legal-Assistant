@@ -71,7 +71,8 @@ function SearchTab() {
                   <Link to={`/app/documents/${d.doc_id}`} className="font-display text-2xl hover:text-gold-soft">{d.title}</Link>
                   <span className="chip chip-gold">{d.repo === "public" ? "Public" : "Case file"}{d.doc_type ? ` · ${DOC_TYPE_LABEL[d.doc_type] ?? d.doc_type}` : ""}</span>
                 </div>
-                <div className="text-xs text-dim">{[d.court, d.year].filter(Boolean).join(" · ")}</div>
+                <div className="text-xs text-dim">{[d.court, d.decision_date ?? d.year, d.case_number].filter(Boolean).join(" · ")}
+                  {d.source_url && <a href={d.source_url} target="_blank" rel="noreferrer" className="ml-2 text-gold hover:underline">Original source ↗</a>}</div>
                 <ul className="mt-3 space-y-2">
                   {d.passages.slice(0, 3).map((p: any) => (
                     <li key={p.chunk_id} className="border-l-2 border-gold/40 pl-3 text-sm text-mist">

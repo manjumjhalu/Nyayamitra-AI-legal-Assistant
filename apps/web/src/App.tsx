@@ -18,6 +18,7 @@ const Research = lazy(() => import("./pages/Research"));
 const Drafting = lazy(() => import("./pages/Drafting"));
 const Admin = lazy(() => import("./pages/Admin"));
 const Profile = lazy(() => import("./pages/Profile"));
+const ModelStatus = lazy(() => import("./pages/ModelStatus"));
 
 const Loading = () => <div className="grid min-h-[50vh] place-items-center"><Spinner className="h-6 w-6" /></div>;
 
@@ -51,6 +52,7 @@ export default function App() {
                 <Route path="research" element={<Research />} />
                 <Route path="drafting" element={<Drafting />} />
                 <Route path="profile" element={<Profile />} />
+                <Route path="status" element={<ModelStatus />} />
                 <Route path="admin" element={<Protected role="admin"><Admin /></Protected>} />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />

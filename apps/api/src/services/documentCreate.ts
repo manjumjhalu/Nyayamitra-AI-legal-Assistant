@@ -27,6 +27,9 @@ export interface CreateDocMeta {
   maskNames?: boolean;
   ocrLang?: "auto" | "en" | "kn";
   forceOcr?: boolean;
+  decisionDate?: Date;
+  caseNumber?: string;
+  citation?: string;
 }
 
 export class DuplicateDocError extends HttpError {
@@ -68,6 +71,7 @@ export async function createDocument(req: Request, buf: Buffer, originalName: st
     caseId: meta.caseId, title, originalName: originalName.slice(0, 300), mimeType: mime, sizeBytes: buf.length,
     sha256: hash, storagePath, source: meta.source ?? "upload", sourceUrl: meta.sourceUrl, license: meta.license, court: meta.court, year: meta.year,
     maskNames: !!meta.maskNames, ocrLang: meta.ocrLang ?? "auto", forceOcr: !!meta.forceOcr, status: "queued",
+    decisionDate: meta.decisionDate, caseNumber: meta.caseNumber, citation: meta.citation,
     approval: meta.repo === "public" ? "pending" : "not_required",
     version: prev ? (prev.version ?? 1) + 1 : 1, previousVersionId: prev?._id,
   });

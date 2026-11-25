@@ -40,6 +40,9 @@ class IngestRequest:
     force_ocr: bool = False
     approved: bool = False
     ocr_lang: str = "auto"
+    source_url: str | None = None
+    decision_date: str | None = None  # YYYY-MM-DD
+    case_number: str | None = None
 
 
 @dataclass
@@ -225,6 +228,7 @@ async def _run(job: Job, req: IngestRequest) -> dict:
         "page_start": c.page_start, "page_end": c.page_end, "section": c.section, "chunk_index": c.index,
         "para_start": c.para_start, "para_end": c.para_end, "language": primary_lang, "court": req.court,
         "year": req.year, "source": req.source, "approved": req.approved,
+        "source_url": req.source_url, "decision_date": req.decision_date, "case_number": req.case_number,
     } for c in chunks]
     vector.upsert_chunks(coll, ids, [c.text for c in chunks], vecs, metas)
     job.log("index", "ok", _ms(t0), f"{len(ids)} vectors → {coll}")

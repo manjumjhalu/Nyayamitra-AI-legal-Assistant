@@ -28,7 +28,8 @@ class Scope:
     case_id: str | None = None
     doc_ids: list[str] | None = None
     filters: dict | None = None
-    private_doc_ids: list[str] | None = None  # restricts ONLY the private collection (per-user access list)  # e.g. {"court": "...", "year": {"$gte": 2015}, "doc_type": "judgment"}
+    private_doc_ids: list[str] | None = None  # restricts ONLY the private collection (per-user access list)
+    include_unapproved_public: bool = False   # admin evaluation only: lets benchmarks target unapproved public docs  # e.g. {"court": "...", "year": {"$gte": 2015}, "doc_type": "judgment"}
 
 
 _bm25_cache: dict[str, tuple[float, BM25Okapi, list[str], list[str], list[dict]]] = {}
@@ -72,7 +73,8 @@ def _targets(scope: Scope) -> list[tuple[str, dict | None]]:
             t.append((vector.PRIVATE, vector.build_where(vector.PRIVATE, scope.org_id, scope.case_id, ids, scope.filters)))
     if scope.include_public:
         pf = dict(scope.filters or {})
-        pf["approved"] = True
+        if not scope.include_unapproved_public:
+            pf["approved"] = True
         t.append((vector.PUBLIC, vector.build_where(vector.PUBLIC, None, None, scope.doc_ids, pf)))
     return t
 
@@ -136,7 +138,7 @@ def retrieve(query: str, scope: Scope, top_k: int = 6, candidate_k: int = 30, us
 # unanswerable questions (an unanswerable query scored -5.5, an answerable one -9.6). So the floor only
 # removes extreme irrelevance; abstention is enforced by the prompt + post-generation verifier.
 RERANK_FLOOR = -11.5     # best passage below this → treat as "no relevant evidence"
-RERANK_WINDOW = 3.0      # keep passages within this many logits of the best one
+RERANK_WINDOW = 4.0      # keep passages within this many logits of the best one (3.0 dropped a key passage in a real 85-page judgment)
 
 
 def filter_relevant(hits: list[dict]) -> list[dict]:
