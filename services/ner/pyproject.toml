@@ -1,0 +1,31 @@
+[project]
+name = "nyayamitra-ner"
+version = "0.1.0"
+description = "Isolated OpenNyAI legal NER worker (spaCy 3.2 + en_legal_ner_trf), CPU only"
+requires-python = ">=3.10,<3.11"
+# Pins follow opennyaiorg/en_legal_ner_trf meta.json:
+#   spacy >=3.2.2,<3.3.0 ; spacy-transformers >=1.1.4,<1.2.0
+# spaCy 3.2 needs pydantic <1.9, hence FastAPI 0.95.x (last line supporting pydantic v1.8).
+dependencies = [
+  "spacy>=3.2.2,<3.3.0",
+  "spacy-transformers>=1.1.4,<1.2.0",
+  "torch>=1.13,<2.3",
+  "numpy<1.24",
+  "pydantic==1.8.2",
+  "fastapi==0.95.2",
+  "uvicorn==0.22.0",
+  "python-dotenv>=1.0",
+]
+# en_legal_ner_trf is installed by scripts/setup-ner.ps1 (its wheel filename is non-PEP 427, so it is
+# downloaded, renamed to en_legal_ner_trf-3.2.0-py3-none-any.whl and installed with uv pip).
+
+[tool.uv]
+package = false
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }

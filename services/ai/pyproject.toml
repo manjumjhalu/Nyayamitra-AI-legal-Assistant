@@ -1,0 +1,42 @@
+[project]
+name = "nyayamitra-ai"
+version = "0.1.0"
+description = "NyayaMitra 2.0 AI service: document intelligence, embeddings, retrieval and RAG"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "pydantic>=2.7",
+  "pydantic-settings>=2.3",
+  "httpx>=0.27",
+  "python-multipart>=0.0.9",
+  "pymupdf>=1.24",
+  "pytesseract>=0.3.10",
+  "pillow>=10.3",
+  "chromadb>=0.5.5",
+  "sentence-transformers>=3.0",
+  "torch>=2.4",
+  "transformers>=4.44",
+  "rank-bm25>=0.2.2",
+  "langchain-text-splitters>=0.2",
+  "numpy>=1.26",
+  "cryptography>=43",
+]
+
+[project.optional-dependencies]
+paddle = ["paddleocr>=2.8", "paddlepaddle>=2.6"]
+dev = ["pytest>=8", "reportlab>=4.2"]
+
+[tool.uv]
+package = false
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu126" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
