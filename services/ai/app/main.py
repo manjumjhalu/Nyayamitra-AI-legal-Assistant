@@ -168,7 +168,7 @@ class ScopeIn(BaseModel):
 
 
 class QueryIn(BaseModel):
-    question: str = Field(min_length=3, max_length=2000)
+    question: str = Field(min_length=1, max_length=2000)
     scope: ScopeIn
     history: list[dict] | None = None
     stream: bool = False

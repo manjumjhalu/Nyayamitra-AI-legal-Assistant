@@ -99,8 +99,14 @@ export async function streamSSE(path: string, json: unknown, onEvent: (event: st
   const r = await raw(path, { method: "POST", body: JSON.stringify(json), signal });
   if (!r.ok || !r.body) {
     let msg = `Request failed (${r.status})`;
-    try { msg = (await r.json()).error ?? msg; } catch { /* ignore */ }
-    throw new ApiError(r.status, msg);
+    let details: unknown;
+    try {
+      const j = await r.json();
+      details = j.details;
+      // prefer the specific reason (e.g. "type a question") over the generic "validation failed"
+      msg = Array.isArray(j.details) && j.details[0]?.message ? j.details[0].message : j.error ?? msg;
+    } catch { /* ignore */ }
+    throw new ApiError(r.status, msg, details);
   }
   const reader = r.body.getReader();
   const dec = new TextDecoder();

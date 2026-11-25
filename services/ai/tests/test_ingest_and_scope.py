@@ -116,3 +116,17 @@ def test_partial_refusal_and_wrapped_citations():
          "The available sources do not contain sufficient information to answer whether bail was granted.")
     v = verify_answer(a, src)
     assert v["refused"] is False and v["partial_refusal"] is True and v["groundedness"] == 1.0
+
+
+def test_small_talk_is_answered_without_retrieval():
+    import asyncio
+
+    from app.rag.answer import answer, small_talk
+
+    assert small_talk("hi").startswith("Hello!")
+    assert small_talk("Namaskara") and small_talk("thank you") and small_talk("what can you do")
+    # anything that looks like a real legal question must go to retrieval
+    for q in ["hi, what is section 438", "hello what was the bail order", "Was the FIR quashed?", "hi there can you summarise the judgment in detail please"]:
+        assert small_talk(q) is None
+    out = asyncio.run(answer("hi", Scope(include_public=False, org_id="orgA")))
+    assert out["sources"] == [] and out["verification"]["confidence"] == "conversational" and "[S1]" in out["answer"]

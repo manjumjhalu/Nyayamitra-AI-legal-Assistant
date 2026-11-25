@@ -35,7 +35,7 @@ function RichAnswer({ text, onCite }: { text: string; onCite: (ref: string) => v
 }
 
 function Verification({ v }: { v: any }) {
-  if (!v) return null;
+  if (!v || v.confidence === "conversational") return null;
   if (v.confidence === "abstained")
     return <div className="mt-3"><span className="chip"><ShieldCheck className="h-3 w-3 text-verdict" /> No relevant evidence in scope: declined to answer rather than guess</span></div>;
   const color = v.confidence === "high" ? "text-verdict border-verdict/40" : v.confidence === "medium" ? "text-caution border-caution/40" : "text-alarm border-alarm/40";
@@ -95,7 +95,15 @@ export default function Workspace() {
       loadConvs();
     } catch (e) {
       if ((e as Error).name !== "AbortError") setErr(e);
-      update((m) => ({ ...m, streaming: false }));
+      setMsgs((all) => {
+        const last = all[all.length - 1];
+        if (last?.role === "assistant" && !last.content) {
+          // nothing was answered: drop the empty reply bubble and the unsent question, give the text back
+          setQ(question);
+          return all.slice(0, -2);
+        }
+        return all.map((m, i) => (i === all.length - 1 ? { ...m, streaming: false } : m));
+      });
     } finally {
       setBusy(false);
     }

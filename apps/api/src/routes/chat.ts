@@ -86,7 +86,7 @@ r.post("/messages/:id/feedback", asyncH(async (req, res) => {
 
 /** Ask a question. Responds with Server-Sent Events: sources | token | verification | done | saved | error */
 r.post("/conversations/:id/ask", aiLimiter, asyncH(async (req, res) => {
-  const { question } = parse(z.object({ question: z.string().trim().min(3).max(2000) }), req.body);
+  const { question } = parse(z.object({ question: z.string().trim().min(1, "type a question").max(2000, "questions are limited to 2000 characters") }), req.body);
   const conv = await getConv(req.user!, String(req.params.id));
   const scope = await buildScope(req.user!, conv);
   const history = (await Message.find({ conversationId: conv._id }).sort({ createdAt: -1 }).limit(6).lean())
@@ -144,7 +144,7 @@ r.post("/conversations/:id/ask", aiLimiter, asyncH(async (req, res) => {
 
 /** Non-streaming variant (used by tests and integrations). */
 r.post("/conversations/:id/ask-sync", aiLimiter, asyncH(async (req, res) => {
-  const { question } = parse(z.object({ question: z.string().trim().min(3).max(2000) }), req.body);
+  const { question } = parse(z.object({ question: z.string().trim().min(1, "type a question").max(2000, "questions are limited to 2000 characters") }), req.body);
   const conv = await getConv(req.user!, String(req.params.id));
   const scope = await buildScope(req.user!, conv);
   await Message.create({ conversationId: conv._id, role: "user", content: question });

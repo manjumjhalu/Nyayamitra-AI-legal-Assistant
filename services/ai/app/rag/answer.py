@@ -182,7 +182,44 @@ def prepare(question: str, scope: Scope, top_k: int | None = None) -> dict:
     return {"hits": kept, "context": context, "diagnostics": ret["diagnostics"]}
 
 
+_GREETING = re.compile(
+    r"^(hi+|hello+|hey+|hii+|namaste|namaskara|namaskar|ನಮಸ್ಕಾರ|good\s+(morning|afternoon|evening)|yo|greetings)\b", re.I)
+_THANKS = re.compile(r"^(thanks?|thank\s+you|thx|ty|ok(ay)?|great|cool|got\s+it|ಧನ್ಯವಾದ)\b", re.I)
+_HELP = re.compile(r"^(help|what\s+can\s+you\s+do|how\s+(do|does)\s+(this|it|you)\s+work|who\s+are\s+you)\b", re.I)
+_CONVERSATIONAL_VERIFICATION = {"groundedness": None, "cited_sources": [], "invalid_citations": [], "unsupported_sections": [],
+                                "unsupported_citations": [], "refused": False, "partial_refusal": False, "warnings": [],
+                                "confidence": "conversational"}
+
+HELP_TEXT = (
+    "I answer questions **only from the documents in this conversation's scope**, and every statement cites its "
+    "source page like [S1]. Ask something specific about the record, for example:\n"
+    "- What are the allegations against accused no. 2, and on which pages?\n"
+    "- Which sections of the BNS / IPC are invoked, and what are the corresponding old/new provisions?\n"
+    "- What did the court hold on the question of bail, and why?\n"
+    "- Summarise the prosecution's evidence against the petitioner.\n"
+    "If the documents don't contain the answer, I'll say so rather than guess."
+)
+
+
+def small_talk(question: str) -> str | None:
+    """Greetings, thanks and 'what can you do' messages carry no legal question, so retrieval would only
+    produce a confusing 'no evidence' reply. Answer them with usage guidance instead (no legal content)."""
+    q = " ".join(question.strip().split())
+    if len(q.split()) > 6 or re.search(r"\d|section|ipc|bns|crpc|bnss|bail|fir|court|case|accused", q, re.I):
+        return None
+    if _GREETING.match(q):
+        return "Hello! " + HELP_TEXT
+    if _HELP.match(q):
+        return HELP_TEXT
+    if _THANKS.match(q):
+        return "You're welcome. Ask another question about the record whenever you're ready."
+    return None
+
+
 async def answer(question: str, scope: Scope, history: list[dict] | None = None, model: str | None = None) -> dict:
+    reply = small_talk(question)
+    if reply:
+        return {"answer": reply, "sources": [], "verification": _CONVERSATIONAL_VERIFICATION, "diagnostics": {}, "llm": None}
     prep = prepare(question, scope)
     sources = [_source_payload(i + 1, h) for i, h in enumerate(prep["hits"])]
     if not prep["hits"]:
@@ -197,6 +234,13 @@ async def answer(question: str, scope: Scope, history: list[dict] | None = None,
 
 async def answer_stream(question: str, scope: Scope, history: list[dict] | None = None,
                         model: str | None = None) -> AsyncIterator[dict]:
+    reply = small_talk(question)
+    if reply:
+        yield {"type": "sources", "sources": [], "diagnostics": {}}
+        yield {"type": "token", "text": reply}
+        yield {"type": "verification", "verification": _CONVERSATIONAL_VERIFICATION}
+        yield {"type": "done", "model": None}
+        return
     prep = prepare(question, scope)
     sources = [_source_payload(i + 1, h) for i, h in enumerate(prep["hits"])]
     yield {"type": "sources", "sources": sources, "diagnostics": prep["diagnostics"]}
