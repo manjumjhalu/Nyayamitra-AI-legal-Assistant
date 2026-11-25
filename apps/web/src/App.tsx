@@ -50,6 +50,7 @@ export default function App() {
                 <Route path="workspace" element={<Workspace />} />
                 <Route path="workspace/:id" element={<Workspace />} />
                 <Route path="research" element={<Research />} />
+                <Route path="research/:tab" element={<Research />} />
                 <Route path="drafting" element={<Drafting />} />
                 <Route path="profile" element={<Profile />} />
                 <Route path="status" element={<ModelStatus />} />

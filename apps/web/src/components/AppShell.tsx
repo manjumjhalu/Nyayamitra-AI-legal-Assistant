@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Activity, BookOpenText, Briefcase, FileStack, Gauge, LogOut, Menu, MessagesSquare, Settings2, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
+import { Activity, ArrowRightLeft, BarChart3, BookOpenText, Briefcase, Globe, Lightbulb, Network, Search, FileStack, Gauge, LogOut, Menu, MessagesSquare, Settings2, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
 import { useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../lib/auth";
@@ -7,12 +7,20 @@ import { cx } from "../lib/format";
 import { usePrefs } from "../lib/prefs";
 import { Logo } from "./ui";
 
-const NAV = [
+type NavItem = { to: string; label: string; icon: typeof Gauge; end?: boolean; children?: { to: string; label: string; icon: typeof Gauge }[] };
+const NAV: NavItem[] = [
   { to: "/app", label: "Dashboard", icon: Gauge, end: true },
   { to: "/app/cases", label: "Cases", icon: Briefcase },
   { to: "/app/documents", label: "Document Intelligence", icon: FileStack },
   { to: "/app/workspace", label: "AI Workspace", icon: MessagesSquare },
-  { to: "/app/research", label: "Legal Research", icon: BookOpenText },
+  { to: "/app/research", label: "Legal Research", icon: BookOpenText, children: [
+    { to: "/app/research/search", label: "Search", icon: Search },
+    { to: "/app/research/ikanoon", label: "Indian Kanoon", icon: Globe },
+    { to: "/app/research/recommend", label: "Section recommender", icon: Lightbulb },
+    { to: "/app/research/bridge", label: "BNS ⇄ IPC bridge", icon: ArrowRightLeft },
+    { to: "/app/research/graph", label: "Knowledge graph", icon: Network },
+    { to: "/app/research/analytics", label: "Outcome analytics", icon: BarChart3 },
+  ] },
   { to: "/app/drafting", label: "Drafting", icon: Sparkles },
   { to: "/app/status", label: "AI Model Status", icon: Activity },
 ];
@@ -25,8 +33,30 @@ export default function AppShell() {
   const loc = useLocation();
 
   const nav = (
-    <nav className="flex flex-1 flex-col gap-1">
-      {NAV.map(({ to, label, icon: Icon, end }) => (
+    <nav className="scroll-thin -mr-2 flex flex-1 flex-col gap-1 overflow-y-auto pr-2">
+      {NAV.map(({ to, label, icon: Icon, end, children }) => children ? (
+        <div key={to}>
+          <div className={cx("flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm", loc.pathname.startsWith(to) ? "text-gold-soft" : "text-mist")}>
+            <Icon className="h-[18px] w-[18px]" strokeWidth={1.6} />
+            {label}
+          </div>
+          <div className="ml-[21px] flex flex-col gap-0.5 border-l hairline pl-2">
+            {children.map((c) => (
+              <NavLink key={c.to} to={c.to} onClick={() => setOpen(false)}
+                className={({ isActive }) => cx("relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[0.82rem] transition-colors",
+                  isActive ? "bg-gold/[0.08] text-gold-soft" : "text-mist hover:bg-white/[0.03] hover:text-ivory")}>
+                {({ isActive }) => (
+                  <>
+                    {isActive && <motion.span layoutId="nav-active" className="absolute -left-[9px] top-1.5 bottom-1.5 w-[2px] rounded-full bg-gold" />}
+                    <c.icon className="h-4 w-4" strokeWidth={1.6} />
+                    {c.label}
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </div>
+        </div>
+      ) : (
         <NavLink key={to} to={to} end={end} onClick={() => setOpen(false)}
           className={({ isActive }) => cx("group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors",
             isActive ? "bg-gold/[0.08] text-gold-soft" : "text-mist hover:bg-white/[0.03] hover:text-ivory")}>

@@ -1,7 +1,7 @@
-import { ArrowRightLeft, BarChart3, Filter, Lightbulb, Network, Search } from "lucide-react";
+import { ArrowRightLeft, BarChart3, Filter, Globe, Lightbulb, Network, Search } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { Empty, ErrorNote, Panel, Spinner, Tabs } from "../components/ui";
+import { Link, Navigate, useParams } from "react-router-dom";
+import { Empty, ErrorNote, Panel, Spinner } from "../components/ui";
 import { api } from "../lib/api";
 import { DOC_TYPE_LABEL, pages } from "../lib/format";
 import type { GNode } from "../three/Graph3D";
@@ -9,13 +9,32 @@ import type { GNode } from "../three/Graph3D";
 const Graph3D = lazy(() => import("../three/Graph3D"));
 const IndianKanoonTab = lazy(() => import("./IndianKanoon"));
 
+/** Research tools: each has its own URL (/app/research/<id>) and sidebar entry. */
+export const RESEARCH_TOOLS = [
+  { id: "search", label: "Search", icon: Search, title: "Knowledge-base search",
+    lede: "Semantic and keyword search over approved judgments in the public knowledge base and your own case files." },
+  { id: "ikanoon", label: "Indian Kanoon", icon: Globe, title: "Indian Kanoon",
+    lede: "Search real Indian judgments on Indian Kanoon, preview them, save references and add them to NyāyaMitra." },
+  { id: "recommend", label: "Section recommender", icon: Lightbulb, title: "Section recommender",
+    lede: "Provisions invoked in documents most similar to your facts, each linked to its evidence." },
+  { id: "bridge", label: "BNS ⇄ IPC bridge", icon: ArrowRightLeft, title: "BNS ⇄ IPC bridge",
+    lede: "Corresponding provisions across IPC/BNS, CrPC/BNSS and IEA/BSA." },
+  { id: "graph", label: "Knowledge graph", icon: Network, title: "Knowledge graph",
+    lede: "Documents, provisions, precedents and courts, and how they connect." },
+  { id: "analytics", label: "Outcome analytics", icon: BarChart3, title: "Outcome analytics",
+    lede: "Outcomes, stages and provisions across your cases and the public repository." },
+] as const;
+type ToolId = (typeof RESEARCH_TOOLS)[number]["id"];
+
 export default function Research() {
-  const [tab, setTab] = useState<"search" | "ikanoon" | "recommend" | "bridge" | "graph" | "analytics">("search");
+  const { tab: param } = useParams();
+  const tool = RESEARCH_TOOLS.find((t) => t.id === param);
+  if (!tool) return <Navigate to="/app/research/search" replace />;
+  const tab: ToolId = tool.id;
   return (
     <div className="space-y-6">
-      <div><div className="eyebrow">Legal research</div><h1 className="mt-1 font-display text-4xl">Research chamber</h1>
-        <p className="mt-1 max-w-2xl text-sm text-mist">Semantic and keyword search over approved judgments and your own files, section recommendations based on evidence, the BNS ⇄ IPC bridge, and a knowledge graph of provisions and precedents.</p></div>
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: "search", label: "Search" }, { id: "ikanoon", label: "Indian Kanoon" }, { id: "recommend", label: "Section recommender" }, { id: "bridge", label: "BNS ⇄ IPC bridge" }, { id: "graph", label: "Knowledge graph" }, { id: "analytics", label: "Outcome analytics" }]} />
+      <div><div className="eyebrow">Legal research</div><h1 className="mt-1 font-display text-4xl">{tool.title}</h1>
+        <p className="mt-1 max-w-2xl text-sm text-mist">{tool.lede}</p></div>
       {tab === "search" && <SearchTab />}
       {tab === "ikanoon" && <Suspense fallback={<Spinner />}><IndianKanoonTab /></Suspense>}
       {tab === "recommend" && <RecommendTab />}
