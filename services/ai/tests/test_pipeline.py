@@ -74,3 +74,28 @@ def test_analysis_grounding_fills_pages_and_flags_inventions():
     assert data["evidence"][0]["pages"] == [2] and data["evidence"][0]["verified"] is True
     assert data["evidence"][1]["verified"] is False
     assert st == {"items": 2, "verified": 1}
+
+
+def test_metadata_suggestions():
+    from app.pipeline.metadata import suggest
+
+    text = ("IN THE HIGH COURT OF KARNATAKA AT BENGALURU\nCriminal Petition No. 4521 of 2023\nBetween Ramesh Kumar v. State of Karnataka\n"
+            "... the petition is dismissed.\nDATED THIS 14TH DAY OF MARCH, 2024\n")
+    s = suggest(text, {}, ["Criminal Petition No. 4521 of 2023"])
+    assert s["court"]["value"] == "High Court of Karnataka at Bengaluru"
+    assert s["year"]["value"] == 2024 and "decision date" in s["year"]["basis"]
+    assert s["title"]["value"] == "Ramesh Kumar v. State of Karnataka"
+    s2 = suggest("Order sheet", {}, ["Crl.A. No. 12 of 2019"])
+    assert s2["year"]["value"] == 2019 and "filing year" in s2["year"]["basis"] and s2["court"] is None
+
+
+def test_title_ignores_cited_precedents_and_court_keeps_city():
+    from app.pipeline.metadata import suggest
+
+    text = ("IN THE HIGH COURT OF DELHI AT NEW DELHI\nCrl.M.C. No. 3301 of 2021\nJUDGMENT\n"
+            "1. The petitioner seeks quashing of the FIR.\n3. Relying on Gian Singh v. State of Punjab, (2012) 10 SCC 303, it is submitted...")
+    s = suggest(text, {}, ["Crl.M.C. No. 3301 of 2021"])
+    assert s["title"]["value"] == "Crl.M.C. No. 3301 of 2021"
+    assert s["court"]["value"] == "High Court of Delhi at New Delhi"
+    s2 = suggest("IN THE COURT OF THE PRINCIPAL SESSIONS JUDGE, MYSURU\nCriminal Misc. No. 45 of 2020\n", {}, [])
+    assert s2["court"]["value"] == "Court of the Principal Sessions Judge, Mysuru"

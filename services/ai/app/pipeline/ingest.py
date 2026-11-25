@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 
 from ..models import embedder
 from ..store import vector
-from . import classify, legal_refs, ner_client, pii
+from . import classify, legal_refs, metadata, ner_client, pii
 from .chunking import chunk_paragraphs
 from .extract import Paragraph, extract_image, extract_pdf, is_pdf
 
@@ -257,6 +257,7 @@ async def _run(job: Job, req: IngestRequest) -> dict:
         "sections": sections,
         "citations": citations,
         "case_numbers": case_numbers,
+        "suggested_metadata": metadata.suggest(full_text, grouped, case_numbers),
         "classification": cls,
         "chunks": [{"index": c.index, "page_start": c.page_start, "page_end": c.page_end, "section": c.section,
                     "words": c.word_count} for c in chunks],

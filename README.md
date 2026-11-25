@@ -21,7 +21,8 @@ with an Indian-legal embedding model, and answers questions **only from retrieve
 
 Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Hardware/model verification: [docs/ENVIRONMENT_REPORT.md](docs/ENVIRONMENT_REPORT.md) ·
 Progress: [docs/CHECKLIST.md](docs/CHECKLIST.md) · Test & evaluation results: [docs/TESTING.md](docs/TESTING.md) ·
-Deployment: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) · Fine-tuning: [training/README.md](training/README.md)
+Deployment: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) · Fine-tuning: [training/README.md](training/README.md) ·
+Loading real judgments: [docs/REAL_CORPUS.md](docs/REAL_CORPUS.md)
 
 ```
 apps/web        React frontend (5173)

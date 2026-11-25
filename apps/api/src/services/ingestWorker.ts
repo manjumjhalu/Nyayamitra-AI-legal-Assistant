@@ -69,9 +69,18 @@ async function processOne(doc: any) {
     );
     await Doc.updateOne({ _id: id }, { $set: { aiJobId: job_id } });
     let job: any;
+    let pollFailures = 0;
     for (;;) {
       await new Promise((r) => setTimeout(r, POLL_MS));
-      job = await aiJson(`/jobs/${job_id}?include_result=false`);
+      try {
+        job = await aiJson(`/jobs/${job_id}?include_result=false`);
+        pollFailures = 0;
+      } catch (e) {
+        // A status check failing doesn't mean the job failed: OCR keeps running in the AI service.
+        // Only give up (and re-queue, which repeats OCR) after a sustained outage (~1 minute).
+        if (++pollFailures < 40 && (e as { status?: number }).status === 503) continue;
+        throw e;
+      }
       await Doc.updateOne({ _id: id }, { $set: { processingLogs: job.logs.map((l: any) => ({ ...l, at: new Date(l.at * 1000) })) } });
       if (job.status === "done" || job.status === "failed") break;
     }
@@ -113,6 +122,7 @@ async function persistResult(id: string, doc: any, r: any, logs: any[]) {
         nerEngine: r.ner.engine,
         docType: r.classification.label,
         classification: r.classification,
+        suggestedMeta: r.suggested_metadata,
         vectorCount: r.vector_count,
         processingLogs: logs.map((l: any) => ({ ...l, at: new Date(l.at * 1000) })),
       },

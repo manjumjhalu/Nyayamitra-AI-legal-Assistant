@@ -1,4 +1,4 @@
-import { FlaskConical, Play } from "lucide-react";
+import { FlaskConical, Pencil, Play, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Empty, ErrorNote, Panel, Spinner, Stat } from "../components/ui";
 import { api } from "../lib/api";
@@ -8,6 +8,8 @@ const pct = (v: any) => (v == null ? "—" : `${Math.round(Number(v) * 100)}%`);
 
 export default function Evaluation() {
   const [datasets, setDatasets] = useState<any[]>([]);
+  const [customs, setCustoms] = useState<any[]>([]);
+  const [editing, setEditing] = useState<any | null>(null);
   const [docs, setDocs] = useState<any[]>([]);
   const [history, setHistory] = useState<any[]>([]);
   const [sel, setSel] = useState<any>(null);
@@ -16,11 +18,14 @@ export default function Evaluation() {
   const [err, setErr] = useState<unknown>(null);
 
   const loadHistory = () => api("/admin/evaluations").then((r) => setHistory(r.evaluations));
+  const loadCustoms = () => api("/admin/evaluations/custom-datasets").then((r) => setCustoms(r.datasets));
   useEffect(() => {
     api("/admin/evaluations/datasets").then((r) => setDatasets(r.datasets)).catch(setErr);
     api("/admin/documents?status=processed").then((r) => setDocs(r.documents));
     loadHistory();
+    loadCustoms();
   }, []);
+  const isCustom = f.dataset.startsWith("custom:");
   // auto-pick the document whose title matches the dataset's hint
   useEffect(() => {
     const ds = datasets.find((d) => d.name === f.dataset);
@@ -32,7 +37,8 @@ export default function Evaluation() {
 
   async function run() {
     setBusy(true); setErr(null);
-    try { const r = await api("/admin/evaluations", { json: f }); setSel(r.evaluation); loadHistory(); }
+    const body = isCustom ? { datasetId: f.dataset.slice(7), mode: f.mode, rerank: f.rerank } : f;
+    try { const r = await api("/admin/evaluations", { json: body }); setSel(r.evaluation); loadHistory(); }
     catch (e) { setErr(e); } finally { setBusy(false); }
   }
   async function open(id: string) { setSel((await api(`/admin/evaluations/${id}`)).evaluation); }
@@ -44,9 +50,12 @@ export default function Evaluation() {
         <Panel eyebrow="Labelled benchmark" title={<span className="flex items-center gap-2"><FlaskConical className="h-4 w-4" /> Run evaluation</span>}>
           <div className="space-y-3">
             <div><label className="label">Dataset</label><select className="field" value={f.dataset} onChange={(e) => setF({ ...f, dataset: e.target.value })}>
-              <option value="">Select…</option>{datasets.map((d) => <option key={d.name} value={d.name}>{d.name} ({d.items} q, {d.unanswerable} unanswerable)</option>)}</select></div>
-            <div><label className="label">Target document</label><select className="field" value={f.documentId} onChange={(e) => setF({ ...f, documentId: e.target.value })}>
-              <option value="">Select…</option>{docs.map((d) => <option key={d.id} value={d.id}>{d.title} · {d.repo}</option>)}</select></div>
+              <option value="">Select…</option>
+              <optgroup label="Built-in (services/ai/eval/datasets)">{datasets.map((d) => <option key={d.name} value={d.name}>{d.name} ({d.items} q, {d.unanswerable} unanswerable)</option>)}</optgroup>
+              {customs.length > 0 && <optgroup label="Authored in the app">{customs.map((d) => <option key={d._id} value={"custom:" + d._id}>{d.name} ({d.items.length} q) · {d.documentId?.title}</option>)}</optgroup>}
+            </select></div>
+            {!isCustom && <div><label className="label">Target document</label><select className="field" value={f.documentId} onChange={(e) => setF({ ...f, documentId: e.target.value })}>
+              <option value="">Select…</option>{docs.map((d) => <option key={d.id} value={d.id}>{d.title} · {d.repo}</option>)}</select></div>}
             <div className="grid grid-cols-2 gap-2">
               {(["retrieval", "rag"] as const).map((m) => (
                 <button key={m} onClick={() => setF({ ...f, mode: m })} className={cx("rounded-xl border p-3 text-left text-sm", f.mode === m ? "border-gold/60 bg-gold/10" : "border-white/10")}>
@@ -56,7 +65,7 @@ export default function Evaluation() {
               ))}
             </div>
             {f.mode === "retrieval" && <label className="flex items-center gap-2 text-sm text-mist"><input type="checkbox" className="accent-[#d4b77c]" checked={f.rerank} onChange={(e) => setF({ ...f, rerank: e.target.checked })} /> Use cross-encoder reranker</label>}
-            <button className="btn btn-gold w-full" disabled={busy || !f.dataset || !f.documentId} onClick={run}>{busy ? <><Spinner /> Running…</> : <><Play className="h-4 w-4" /> Run</>}</button>
+            <button className="btn btn-gold w-full" disabled={busy || !f.dataset || (!isCustom && !f.documentId)} onClick={run}>{busy ? <><Spinner /> Running…</> : <><Play className="h-4 w-4" /> Run</>}</button>
             <ErrorNote error={err} />
             <p className="text-xs text-dim">Retrieval runs across the document's whole repository, so other files act as distractors. Datasets live in <code>services/ai/eval/datasets</code>.</p>
           </div>
@@ -72,6 +81,19 @@ export default function Evaluation() {
           )}
         </Panel>
       </div>
+
+      <Panel eyebrow="Real-document benchmarks" title="Labelled question sets" bodyClass="p-0"
+        actions={<button className="btn btn-gold !py-1.5 text-xs" onClick={() => setEditing({ name: "", description: "", documentId: "", items: [{ q: "", pages: "", answerable: true }] })}><Plus className="h-3.5 w-3.5" /> New set</button>}>
+        {customs.length === 0 ? <p className="px-5 py-4 text-sm text-mist">Write questions for a real document and the page(s) that answer them. Include a few questions the document can't answer, to test abstention.</p> : (
+          <table className="w-full text-sm"><tbody className="divide-y divide-white/5">{customs.map((d) => (
+            <tr key={d._id}><td className="px-5 py-2.5 font-mono text-xs text-gold-soft">{d.name}</td><td className="text-xs">{d.documentId?.title ?? "(deleted document)"}</td>
+              <td className="text-xs text-mist">{d.items.length} questions · {d.items.filter((i: any) => !i.answerable).length} unanswerable</td>
+              <td className="pr-5 text-right"><button className="rounded p-1.5 text-mist hover:text-ivory" aria-label="Edit" onClick={() => setEditing({ ...d, documentId: d.documentId?._id ?? "", items: d.items.map((i: any) => ({ ...i, pages: i.pages.join(", ") })) })}><Pencil className="h-3.5 w-3.5" /></button>
+                <button className="rounded p-1.5 text-mist hover:text-alarm" aria-label="Delete" onClick={async () => { if (confirm("Delete dataset " + d.name + "?")) { await api("/admin/evaluations/custom-datasets/" + d._id, { method: "DELETE" }); loadCustoms(); } }}><Trash2 className="h-3.5 w-3.5" /></button></td></tr>
+          ))}</tbody></table>
+        )}
+      </Panel>
+      {editing && <DatasetEditor initial={editing} docs={docs} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); loadCustoms(); }} />}
 
       {sel && (
         <>
@@ -109,5 +131,52 @@ export default function Evaluation() {
         </>
       )}
     </div>
+  );
+}
+
+
+function DatasetEditor({ initial, docs, onClose, onSaved }: { initial: any; docs: any[]; onClose: () => void; onSaved: () => void }) {
+  const [d, setD] = useState<any>(initial);
+  const [err, setErr] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  const setItem = (i: number, patch: any) => setD({ ...d, items: d.items.map((it: any, j: number) => (j === i ? { ...it, ...patch } : it)) });
+  async function save() {
+    setBusy(true); setErr(null);
+    try {
+      const items = d.items.filter((it: any) => it.q.trim()).map((it: any) => ({
+        q: it.q.trim(), answerable: it.answerable,
+        pages: it.answerable ? String(it.pages).split(/[,\s]+/).filter(Boolean).map(Number) : [],
+      }));
+      await api("/admin/evaluations/custom-datasets", { json: { name: d.name, description: d.description || undefined, documentId: d.documentId, items } });
+      onSaved();
+    } catch (e) { setErr(e); } finally { setBusy(false); }
+  }
+  const doc = docs.find((x) => x.id === d.documentId);
+  return (
+    <Panel eyebrow="Dataset editor" title={initial._id ? "Edit " + initial.name : "New labelled set"} actions={<button className="text-xs text-mist hover:text-ivory" onClick={onClose}>Close</button>}>
+      <div className="grid gap-3 md:grid-cols-3">
+        <div><label className="label">Name</label><input className="field font-mono" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value.toLowerCase() })} placeholder="sc_bail_2024" /></div>
+        <div><label className="label">Document</label><select className="field" value={d.documentId} onChange={(e) => setD({ ...d, documentId: e.target.value })}>
+          <option value="">Select a processed document…</option>{docs.map((x) => <option key={x.id} value={x.id}>{x.title} · {x.repo} · {x.pageCount} pp</option>)}</select></div>
+        <div><label className="label">Description</label><input className="field" value={d.description ?? ""} onChange={(e) => setD({ ...d, description: e.target.value })} /></div>
+      </div>
+      <table className="mt-4 w-full text-sm">
+        <thead><tr className="text-left text-xs text-dim"><th className="pb-2">Question</th><th className="w-36 pb-2">Expected page(s){doc ? " / " + doc.pageCount : ""}</th><th className="w-36 pb-2">Answerable</th><th className="w-8" /></tr></thead>
+        <tbody>{d.items.map((it: any, i: number) => (
+          <tr key={i}>
+            <td className="py-1 pr-2"><input className="field !py-1.5 text-xs" value={it.q} onChange={(e) => setItem(i, { q: e.target.value })} placeholder="What relief was granted?" /></td>
+            <td className="py-1 pr-2"><input className="field !py-1.5 font-mono text-xs" value={it.answerable ? it.pages : ""} disabled={!it.answerable} onChange={(e) => setItem(i, { pages: e.target.value })} placeholder="e.g. 3, 4" /></td>
+            <td className="py-1"><label className="flex items-center gap-2 text-xs text-mist"><input type="checkbox" className="accent-[#d4b77c]" checked={it.answerable} onChange={(e) => setItem(i, { answerable: e.target.checked })} />{it.answerable ? "yes" : "no (should refuse)"}</label></td>
+            <td><button className="rounded p-1 text-dim hover:text-alarm" aria-label="Remove row" onClick={() => setD({ ...d, items: d.items.filter((_: any, j: number) => j !== i) })}><Trash2 className="h-3.5 w-3.5" /></button></td>
+          </tr>
+        ))}</tbody>
+      </table>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button className="btn btn-ghost !py-1.5 text-xs" onClick={() => setD({ ...d, items: [...d.items, { q: "", pages: "", answerable: true }] })}><Plus className="h-3.5 w-3.5" /> Add question</button>
+        <button className="btn btn-gold !py-1.5 text-xs" disabled={busy || !d.name || !d.documentId} onClick={save}>{busy ? <Spinner /> : "Save set"}</button>
+        <span className="text-xs text-dim">Tip: open the document in another tab to check page numbers.</span>
+      </div>
+      <div className="mt-3"><ErrorNote error={err} /></div>
+    </Panel>
   );
 }

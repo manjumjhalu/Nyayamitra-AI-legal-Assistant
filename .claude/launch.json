@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     { "name": "ner", "runtimeExecutable": "services/ner/.venv/Scripts/python.exe", "runtimeArgs": ["-m", "uvicorn", "server:app", "--app-dir", "services/ner", "--host", "127.0.0.1", "--port", "8010"], "port": 8010 },
-    { "name": "ai", "runtimeExecutable": "services/ai/.venv/Scripts/python.exe", "runtimeArgs": ["-m", "uvicorn", "app.main:app", "--app-dir", "services/ai", "--host", "127.0.0.1", "--port", "8000"], "port": 8000 },
+    { "name": "ai", "runtimeExecutable": "services/ai/.venv/Scripts/python.exe", "runtimeArgs": ["-m", "uvicorn", "app.main:app", "--app-dir", "services/ai", "--host", "127.0.0.1", "--port", "8000", "--timeout-keep-alive", "30"], "port": 8000 },
     { "name": "api", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "apps/api", "run", "dev"], "port": 4000 },
     { "name": "web", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "apps/web", "run", "dev"], "port": 5173 }
   ]

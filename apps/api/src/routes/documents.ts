@@ -27,6 +27,7 @@ const uploadMeta = z.object({
   year: z.coerce.number().int().min(1850).max(2100).optional(),
   source: z.string().trim().max(300).optional(),
   sourceUrl: z.url().max(1000).optional(),
+  license: z.string().trim().max(300).optional(),
   maskNames: z.enum(["true", "false"]).optional(),
   ocrLang: z.enum(["auto", "en", "kn"]).optional(),
   forceOcr: z.enum(["true", "false"]).optional(),
@@ -69,7 +70,7 @@ r.post("/", aiLimiter, upload.single("file"), asyncH(async (req, res) => {
   const doc = await Doc.create({
     _id: id, repo: meta.repo, orgId: meta.repo === "private" ? user.orgId : undefined, ownerId: user.id,
     caseId: meta.caseId, title, originalName: req.file.originalname.slice(0, 300), mimeType: mime, sizeBytes: buf.length,
-    sha256: hash, storagePath, source: meta.source ?? "upload", sourceUrl: meta.sourceUrl, court: meta.court, year: meta.year,
+    sha256: hash, storagePath, source: meta.source ?? "upload", sourceUrl: meta.sourceUrl, license: meta.license, court: meta.court, year: meta.year,
     maskNames: meta.maskNames === "true", ocrLang: meta.ocrLang ?? "auto", forceOcr: meta.forceOcr === "true", status: "queued",
     approval: meta.repo === "public" ? "pending" : "not_required",
     version: prev ? (prev.version ?? 1) + 1 : 1, previousVersionId: prev?._id,

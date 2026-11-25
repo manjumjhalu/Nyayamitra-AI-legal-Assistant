@@ -11,7 +11,7 @@ if (-not (Get-NetTCPConnection -LocalPort 11434 -State Listen -ErrorAction Silen
 }
 $env:HF_HUB_DISABLE_SYMLINKS_WARNING = "1"
 Start-Process powershell -ArgumentList "-NoExit","-Command","Set-Location '$root\services\ner'; .venv\Scripts\python -m uvicorn server:app --host 127.0.0.1 --port 8010"
-Start-Process powershell -ArgumentList "-NoExit","-Command","Set-Location '$root\services\ai'; .venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000"
+Start-Process powershell -ArgumentList "-NoExit","-Command","Set-Location '$root\services\ai'; .venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --timeout-keep-alive 30"
 Start-Process powershell -ArgumentList "-NoExit","-Command","Set-Location '$root\apps\api'; npm run dev"
 Start-Process powershell -ArgumentList "-NoExit","-Command","Set-Location '$root\apps\web'; npm run dev"
 Write-Host "Starting… open http://localhost:5173 in ~20 s"

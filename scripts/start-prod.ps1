@@ -37,9 +37,9 @@ Wait-Port 11434 "Ollama"
 $env:HF_HUB_DISABLE_SYMLINKS_WARNING = "1"
 $env:PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK = "True"
 Start-Process "$root\services\ner\.venv\Scripts\python.exe" -WindowStyle Hidden -WorkingDirectory "$root\services\ner" `
-  -ArgumentList "-m uvicorn server:app --host 127.0.0.1 --port 8010" -RedirectStandardOutput "$logs\ner.out.log" -RedirectStandardError "$logs\ner.log"
+  -ArgumentList "-m uvicorn server:app --host 127.0.0.1 --port 8010 --timeout-keep-alive 30" -RedirectStandardOutput "$logs\ner.out.log" -RedirectStandardError "$logs\ner.log"
 Start-Process "$root\services\ai\.venv\Scripts\python.exe" -WindowStyle Hidden -WorkingDirectory "$root\services\ai" `
-  -ArgumentList "-m uvicorn app.main:app --host 127.0.0.1 --port 8000" -RedirectStandardOutput "$logs\ai.out.log" -RedirectStandardError "$logs\ai.log"
+  -ArgumentList "-m uvicorn app.main:app --host 127.0.0.1 --port 8000 --timeout-keep-alive 30" -RedirectStandardOutput "$logs\ai.out.log" -RedirectStandardError "$logs\ai.log"
 Wait-Port 8010 "Legal NER"
 Wait-Port 8000 "AI service"
 

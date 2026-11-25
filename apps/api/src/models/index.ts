@@ -84,6 +84,8 @@ const documentSchema = new Schema(
     language: String,
     docType: { type: String, index: true },
     classification: Schema.Types.Mixed,
+    suggestedMeta: Schema.Types.Mixed, // {court, year, title} each {value, basis}; pre-fills for admin approval
+    license: { type: String, maxlength: 300 }, // usage terms for public-repository material
     status: { type: String, enum: ["uploaded", "queued", "processing", "processed", "failed"], default: "uploaded", index: true },
     approval: { type: String, enum: ["not_required", "pending", "approved", "rejected"], default: "not_required", index: true },
     approvedBy: { type: ObjectId, ref: "User" },
@@ -248,6 +250,17 @@ const evaluationSchema = new Schema(
   opts,
 );
 
+const evalDatasetSchema = new Schema(
+  {
+    name: { type: String, required: true, unique: true, match: /^[a-z0-9_]{3,60}$/ },
+    description: { type: String, maxlength: 1000 },
+    documentId: { type: ObjectId, ref: "Document", required: true },
+    items: [{ _id: false, q: { type: String, required: true, maxlength: 1000 }, pages: [Number], answerable: { type: Boolean, default: true } }],
+    createdBy: { type: ObjectId, ref: "User" },
+  },
+  opts,
+);
+
 const bridgeOverrideSchema = new Schema(
   {
     old: String,
@@ -273,6 +286,7 @@ export const ModelVersion = mongoose.model("ModelVersion", modelVersionSchema, "
 export const TrainingJob = mongoose.model("TrainingJob", trainingJobSchema, "training_jobs");
 export const AuditLog = mongoose.model("AuditLog", auditSchema, "audit_logs");
 export const Evaluation = mongoose.model("Evaluation", evaluationSchema, "evaluations");
+export const EvalDataset = mongoose.model("EvalDataset", evalDatasetSchema, "eval_datasets");
 export const BridgeOverride = mongoose.model("BridgeOverride", bridgeOverrideSchema, "bridge_overrides");
 
 export type UserDoc = InferSchemaType<typeof userSchema> & { _id: Types.ObjectId };

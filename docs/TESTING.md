@@ -1,10 +1,10 @@
 # Test & Evaluation Results — 2026-11-25
 
-## Automated suites — 49 tests passing
+## Automated suites — 51 tests passing
 
 | Suite | Command | Result |
 |---|---|---|
-| AI service (real InLegal-SBERT, temp ChromaDB, real PaddleOCR) | `services\ai\.venv\Scripts\python -m pytest services\ai\tests -q` | **22 passed** |
+| AI service (real InLegal-SBERT, temp ChromaDB, real PaddleOCR) | `services\ai\.venv\Scripts\python -m pytest services\ai\tests -q` | **24 passed** |
 | API (vitest + supertest, real MongoDB test DB) | `npm --prefix apps\api test` | **19 passed** |
 | Training pipeline | `training\.venv\Scripts\python -m pytest training\tests -q` | **8 passed** |
 | Frontend typecheck + production build | `npx tsc -b; npx vite build` (apps/web) | clean |
@@ -80,6 +80,27 @@ See [training/README.md](../training/README.md): QLoRA on Qwen2.5-0.5B, 414 s, p
 `scripts/start-prod.ps1` started all five services and served the web build on :4000. The 3D landing page
 and pdf.js document viewer worked under the strict CSP with zero console errors. `scripts/backup.ps1 -Restart`
 produced a consistent archive (db, storage, chroma, .env) and restarted with all data intact.
+
+## Real-corpus readiness (Phase 15), on a generated synthetic corpus
+
+| Check | Result |
+|---|---|
+| Bulk import of 7 files (4 text judgments, 1 image-only scan, 1 exact duplicate, 1 unlicensed) | 5 imported, duplicate detected by SHA-256, unlicensed file **skipped** |
+| Re-run of the importer | idempotent: 5 duplicates, previously failed file re-queued and processed |
+| Scanned order through the importer | OCR'd in 16 s, classified, approved |
+| Suggested court + year vs. truth | **9/10** correct (the miss was fixed: ", Mysuru" suffix now kept) |
+| Custom labelled set via API (8 q, 2 unanswerable) | validation rejects answerable questions without pages, and pages beyond the document |
+| Retrieval on it (6 public documents as distractors) | Recall@1 1.00, MRR 1.00, p50 231 ms |
+| Full RAG on it | groundedness 0.83, hallucination 0%, citation accuracy 100%, abstention accuracy 100% |
+
+Bugs found and fixed in this phase:
+- **Cited precedent proposed as case title.** For a Delhi judgment the title suggestion was "Gian Singh v.
+  State of Punjab", a case cited in paragraph 3. Titles now come only from the caption, and a name followed
+  by a reporter citation is rejected (regression test added).
+- **Scanned ingestion failing 3/3 with "fetch failed".** While OCR loaded the CPU, uvicorn closed an idle
+  keep-alive connection exactly as Node reused it. The ingest worker treated one failed status poll as a
+  failed job and redid the OCR. Fixes: GETs retry once on transient socket errors (the real cause is now
+  logged), the worker tolerates up to ~1 min of poll failures, and uvicorn keep-alive is raised to 30 s.
 
 ## Not yet measured
 

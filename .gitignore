@@ -21,3 +21,5 @@ data/DEV_CREDENTIALS.local.md
 backups/
 training/data/processed/
 training/data/curated/synthetic_provisions.jsonl
+data/samples/
+data/logs/

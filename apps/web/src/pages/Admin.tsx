@@ -69,48 +69,94 @@ function Overview() {
   );
 }
 
+type Meta = { title: string; court: string; year: string };
+
 function Approvals() {
   const [docs, setDocs] = useState<any[] | null>(null);
+  const [meta, setMeta] = useState<Record<string, Meta>>({});
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<unknown>(null);
-  const load = () => api("/admin/documents/pending").then((r) => setDocs(r.documents)).catch(setErr);
+  const load = () => api("/admin/documents/pending").then((r) => {
+    setDocs(r.documents);
+    // pre-fill from extraction suggestions once; never overwrite what the admin has typed
+    setMeta((m) => {
+      const next = { ...m };
+      for (const d of r.documents) if (!next[d.id]) {
+        const s = d.suggestedMeta ?? {};
+        if (d.status === "processed" || d.court || d.year) next[d.id] = {
+          title: d.title ?? "", court: d.court ?? s.court?.value ?? "", year: String(d.year ?? s.year?.value ?? ""),
+        };
+      }
+      return next;
+    });
+  }).catch(setErr);
   useEffect(() => { load(); const t = setInterval(load, 5000); return () => clearInterval(t); }, []);
-  async function decide(id: string, decision: "approved" | "rejected", d: any) {
-    const reason = decision === "rejected" ? prompt("Reason for rejection?") ?? undefined : undefined;
-    try { await api(`/admin/documents/${id}/approval`, { json: { decision, reason, court: d.court || undefined, year: d.year ? Number(d.year) : undefined } }); load(); }
-    catch (e) { setErr(e); }
+
+  const payload = (id: string, decision: "approved" | "rejected", reason?: string) => {
+    const m = meta[id] ?? { title: "", court: "", year: "" };
+    return { id, decision, reason, title: m.title || undefined, court: m.court || undefined, year: m.year ? Number(m.year) : undefined };
+  };
+  async function run(items: ReturnType<typeof payload>[]) {
+    setBusy(true); setErr(null); setMsg(null);
+    try {
+      const r = await api("/admin/documents/approval-batch", { json: { items } });
+      setMsg(`${r.approved} approved${r.failed ? `, ${r.failed} failed: ${r.results.filter((x: any) => !x.ok).map((x: any) => x.error).join("; ")}` : ""}.`);
+      setSel(new Set());
+      load();
+    } catch (e) { setErr(e); } finally { setBusy(false); }
   }
+  const ready = (docs ?? []).filter((d) => d.status === "processed");
+  const toggle = (id: string) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+
   return (
-    <div className="grid gap-6 xl:grid-cols-[1fr_1.4fr]">
+    <div className="grid gap-6 2xl:grid-cols-[1fr_1.8fr]">
       <Panel eyebrow="Public repository" title={<span className="flex items-center gap-2"><Upload className="h-4 w-4" /> Add judgment or statute</span>}>
         <UploadDropzone repo="public" onUploaded={load} />
-        <p className="mt-3 text-xs text-dim">Only add documents you're authorised to use (e.g. judgments published by the Supreme Court or High Courts). Record the source URL for provenance. Nothing is searchable until approved.</p>
+        <p className="mt-3 text-xs text-dim">Only add documents you're authorised to use (e.g. judgments published by the Supreme Court or High Courts). Record the source URL and licence for provenance. Nothing is searchable until approved. For whole folders use <code>scripts/import-public.mjs</code>.</p>
       </Panel>
-      <Panel eyebrow="Verification queue" title={`Pending approval (${docs?.length ?? 0})`} bodyClass="p-0">
-        <ErrorNote error={err} />
+      <Panel eyebrow="Verification queue" title={`Pending approval (${docs?.length ?? 0})`} bodyClass="p-0"
+        actions={ready.length > 0 && (
+          <div className="flex items-center gap-2">
+            <button className="btn btn-ghost !py-1.5 text-xs" onClick={() => setSel(sel.size === ready.length ? new Set() : new Set(ready.map((d) => d.id)))}>{sel.size === ready.length ? "Clear" : "Select all ready"}</button>
+            <button className="btn btn-gold !py-1.5 text-xs" disabled={busy || sel.size === 0} onClick={() => run([...sel].map((id) => payload(id, "approved")))}>
+              {busy ? <Spinner /> : <Check className="h-3.5 w-3.5" />} Approve {sel.size || ""}
+            </button>
+          </div>
+        )}>
+        <div className="space-y-2 px-5 pt-3"><ErrorNote error={err} />{msg && <div className="text-sm text-verdict">{msg}</div>}</div>
         {!docs ? <div className="p-5"><Spinner /></div> : docs.length === 0 ? <Empty icon={<ShieldCheck className="h-6 w-6" />} title="Queue is clear" /> : (
-          <ul className="divide-y divide-white/5">{docs.map((d) => <ApprovalRow key={d.id} d={d} onDecide={decide} />)}</ul>
+          <div className="scroll-thin overflow-auto">
+            <table className="w-full min-w-[860px] text-sm">
+              <thead><tr className="text-left text-xs text-dim"><th className="w-8 px-5 py-2"></th><th>Document &amp; title</th><th>Court</th><th className="w-24">Year</th><th>Status</th><th className="pr-5 text-right">Decide</th></tr></thead>
+              <tbody className="divide-y divide-white/5">{docs.map((d) => {
+                const m = meta[d.id] ?? { title: d.title ?? "", court: "", year: "" };
+                const s = d.suggestedMeta ?? {};
+                const set = (k: keyof Meta) => (e: React.ChangeEvent<HTMLInputElement>) => setMeta((all) => ({ ...all, [d.id]: { ...m, [k]: e.target.value } }));
+                return (
+                  <tr key={d.id} className="align-top">
+                    <td className="px-5 py-3"><input type="checkbox" className="accent-[#d4b77c]" aria-label={`Select ${d.title}`} disabled={d.status !== "processed"} checked={sel.has(d.id)} onChange={() => toggle(d.id)} /></td>
+                    <td className="py-3 pr-3">
+                      <input className="field !py-1.5 text-xs" value={m.title} onChange={set("title")} title={s.title ? `Suggested: ${s.title.value} (${s.title.basis})` : undefined} />
+                      {s.title && s.title.value !== m.title && <button className="mt-1 block text-left text-[0.68rem] text-gold hover:underline" onClick={() => setMeta((all) => ({ ...all, [d.id]: { ...m, title: s.title.value } }))}>Use suggested: {s.title.value}</button>}
+                      <div className="mt-1 text-[0.68rem] text-dim"><Link className="hover:text-gold" to={`/app/documents/${d.id}`}>{DOC_TYPE_LABEL[d.docType] ?? "—"} · {d.pageCount ?? "?"} pp</Link> · {d.sourceUrl ?? d.source}{d.license ? ` · ${d.license}` : ""}</div>
+                    </td>
+                    <td className="py-3 pr-3"><input className="field !py-1.5 text-xs" value={m.court} onChange={set("court")} placeholder="Court" />{s.court && <div className="mt-1 text-[0.65rem] text-dim" title={s.court.basis}>from {s.court.basis.split(":")[0]}</div>}</td>
+                    <td className="py-3 pr-3"><input className="field !py-1.5 text-xs" value={m.year} onChange={set("year")} placeholder="Year" inputMode="numeric" />{s.year && <div className="mt-1 text-[0.65rem] text-dim" title={s.year.basis}>from {s.year.basis.split(":")[0].split("(")[0]}</div>}</td>
+                    <td className="py-3"><StatusPill status={d.status} /></td>
+                    <td className="py-3 pr-5 text-right whitespace-nowrap">
+                      <button className="btn btn-gold !px-2.5 !py-1 text-xs" disabled={busy || d.status !== "processed"} onClick={() => run([payload(d.id, "approved")])}><Check className="h-3.5 w-3.5" /></button>
+                      <button className="btn btn-ghost ml-1 !px-2.5 !py-1 text-xs" disabled={busy} onClick={() => { const reason = prompt("Reason for rejection?") ?? undefined; run([payload(d.id, "rejected", reason)]); }} aria-label="Reject"><X className="h-3.5 w-3.5" /></button>
+                    </td>
+                  </tr>
+                );
+              })}</tbody>
+            </table>
+          </div>
         )}
       </Panel>
     </div>
-  );
-}
-
-function ApprovalRow({ d, onDecide }: { d: any; onDecide: (id: string, dec: "approved" | "rejected", meta: any) => void }) {
-  const [meta, setMeta] = useState({ court: d.court ?? "", year: d.year ?? "" });
-  return (
-    <li className="space-y-2 px-5 py-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0"><Link to={`/app/documents/${d.id}`} className="block truncate font-display text-lg hover:text-gold-soft">{d.title}</Link>
-          <div className="text-xs text-dim">{DOC_TYPE_LABEL[d.docType] ?? "—"} · {d.pageCount ?? "?"} pp · {d.sourceUrl ?? d.source} · {fmtDateTime(d.createdAt)}</div></div>
-        <StatusPill status={d.status} />
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <input className="field !w-56 !py-1.5 text-xs" placeholder="Court" value={meta.court} onChange={(e) => setMeta({ ...meta, court: e.target.value })} />
-        <input className="field !w-24 !py-1.5 text-xs" placeholder="Year" value={meta.year} onChange={(e) => setMeta({ ...meta, year: e.target.value })} />
-        <button className="btn btn-gold !py-1.5 text-xs" disabled={d.status !== "processed"} onClick={() => onDecide(d.id, "approved", meta)}><Check className="h-3.5 w-3.5" /> Approve</button>
-        <button className="btn btn-ghost !py-1.5 text-xs" onClick={() => onDecide(d.id, "rejected", meta)}><X className="h-3.5 w-3.5" /> Reject</button>
-      </div>
-    </li>
   );
 }
 
