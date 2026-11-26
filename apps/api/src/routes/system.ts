@@ -77,10 +77,10 @@ async function snapshot() {
   return { components, gpu, checkedAt: new Date() };
 }
 
-r.get("/status", asyncH(async (_req, res) => res.json(await snapshot())));
+r.get("/status", requireRole("admin"), asyncH(async (_req, res) => res.json(await snapshot())));
 
 /** Run real inference probes (all components, or one) and return the refreshed status. */
-r.post("/diagnose", requireRole("admin", "advocate", "judge", "researcher"), aiLimiter, asyncH(async (req, res) => {
+r.post("/diagnose", requireRole("admin"), aiLimiter, asyncH(async (req, res) => {
   const { only } = parse(z.object({ only: z.enum(["llm", "embedder", "reranker", "ner", "ocr", "chroma"]).optional() }), req.body ?? {});
   try {
     const out = await aiJson<any>("/diagnostics/run", only ? { only } : {}, 600_000);

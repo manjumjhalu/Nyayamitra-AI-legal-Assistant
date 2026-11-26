@@ -1,0 +1,40 @@
+{
+  "name": "ner_ground_truth",
+  "provenance": "Sentences written by the project developer in Indian judgment style and annotated by hand with the OpenNyAI legal NER label set (COURT, PETITIONER, RESPONDENT, JUDGE, LAWYER, WITNESS, OTHER_PERSON, ORG, GPE, DATE, STATUTE, PROVISION, PRECEDENT, CASE_NUMBER). Scored at entity level two ways: STRICT (same label and exact span text) and LENIENT (same label and overlapping span), because span-boundary conventions differ between annotators. Small dataset; results indicate behaviour, they are not a benchmark leaderboard number.",
+  "coarse_map": {
+    "PERSON": ["PETITIONER", "RESPONDENT", "JUDGE", "LAWYER", "WITNESS", "OTHER_PERSON"],
+    "COURT": ["COURT"],
+    "ORGANIZATION": ["ORG"],
+    "LOCATION": ["GPE"],
+    "DATE": ["DATE"],
+    "LEGAL_PROVISION": ["PROVISION", "STATUTE"],
+    "CASE_REFERENCE": ["PRECEDENT", "CASE_NUMBER"]
+  },
+  "items": [
+    {"id": "n1", "text": "The petitioner Ramesh Kumar has approached the High Court of Karnataka under Section 438 of the Code of Criminal Procedure, 1973.",
+     "entities": [["Ramesh Kumar", "PETITIONER"], ["High Court of Karnataka", "COURT"], ["Section 438", "PROVISION"], ["Code of Criminal Procedure, 1973", "STATUTE"]]},
+    {"id": "n2", "text": "The judgment was delivered by Justice A. S. Bopanna on 14 March 2024 in Criminal Petition No. 812 of 2024.",
+     "entities": [["A. S. Bopanna", "JUDGE"], ["14 March 2024", "DATE"], ["Criminal Petition No. 812 of 2024", "CASE_NUMBER"]]},
+    {"id": "n3", "text": "Learned counsel placed reliance on Arnesh Kumar v. State of Bihar, (2014) 8 SCC 273, to contend that the arrest was illegal.",
+     "entities": [["Arnesh Kumar v. State of Bihar, (2014) 8 SCC 273", "PRECEDENT"]]},
+    {"id": "n4", "text": "The complaint was lodged by Sunita Devi at the Jayanagar Police Station in Bengaluru on 2 January 2023.",
+     "entities": [["Sunita Devi", "OTHER_PERSON"], ["Jayanagar Police Station", "ORG"], ["Bengaluru", "GPE"], ["2 January 2023", "DATE"]]},
+    {"id": "n5", "text": "Sri K. Venkatesh, learned counsel appearing for the respondent State of Karnataka, opposed the petition.",
+     "entities": [["K. Venkatesh", "LAWYER"], ["State of Karnataka", "RESPONDENT"]]},
+    {"id": "n6", "text": "PW-3 Mahesh deposed that he saw the accused near the bus stand at about 10 PM.",
+     "entities": [["Mahesh", "WITNESS"]]},
+    {"id": "n7", "text": "The Supreme Court of India in Maneka Gandhi v. Union of India held that the procedure under Article 21 must be fair, just and reasonable.",
+     "entities": [["Supreme Court of India", "COURT"], ["Maneka Gandhi v. Union of India", "PRECEDENT"], ["Article 21", "PROVISION"]]},
+    {"id": "n8", "text": "The accused was charged under Section 302 of the Indian Penal Code and Section 25 of the Arms Act, 1959.",
+     "entities": [["Section 302", "PROVISION"], ["Indian Penal Code", "STATUTE"], ["Section 25", "PROVISION"], ["Arms Act, 1959", "STATUTE"]]},
+    {"id": "n9", "text": "The appeal filed by Suresh Babu against the State of Kerala was heard by the High Court of Kerala on 5 January 2023.",
+     "entities": [["Suresh Babu", "PETITIONER"], ["State of Kerala", "RESPONDENT"], ["High Court of Kerala", "COURT"], ["5 January 2023", "DATE"]]},
+    {"id": "n10", "text": "The Reserve Bank of India issued a circular to all scheduled banks in Mumbai regarding the Negotiable Instruments Act, 1881.",
+     "entities": [["Reserve Bank of India", "ORG"], ["Mumbai", "GPE"], ["Negotiable Instruments Act, 1881", "STATUTE"]]},
+    {"id": "n11", "text": "The Sessions Court at Mysuru convicted the accused under Section 376 of the IPC on 9 July 2021.",
+     "entities": [["Sessions Court at Mysuru", "COURT"], ["Section 376", "PROVISION"], ["IPC", "STATUTE"], ["9 July 2021", "DATE"]]},
+    {"id": "n12", "text": "Ms. Priya Sharma, learned counsel for the petitioner Anil Gupta, relied on Satender Kumar Antil v. Central Bureau of Investigation.",
+     "entities": [["Priya Sharma", "LAWYER"], ["Anil Gupta", "PETITIONER"], ["Satender Kumar Antil v. Central Bureau of Investigation", "PRECEDENT"]]}
+  ],
+  "quick_ids": ["n1", "n2", "n3", "n4", "n5", "n7", "n8", "n9"]
+}

@@ -62,6 +62,21 @@ export async function aiStream(path: string, body: unknown): Promise<ReadableStr
   return r.body;
 }
 
+/** Multipart POST to any AI endpoint (evidence analysis). Long timeout: transcription runs on CPU. */
+export async function aiMultipart<T = any>(path: string, fields: Record<string, string | number | boolean | undefined | null>, file: Buffer, filename: string, mime: string, timeoutMs = 45 * 60_000): Promise<T> {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(fields)) if (v !== undefined && v !== null) fd.append(k, String(v));
+  fd.append("file", new Blob([new Uint8Array(file)], { type: mime }), filename);
+  let r: Response;
+  try {
+    r = await fetch(`${config.aiUrl}${path}`, { method: "POST", headers: headers(), body: fd, signal: AbortSignal.timeout(timeoutMs) });
+  } catch (e) {
+    throw new HttpError(503, `AI service unavailable: ${describeFetchError(e)}`);
+  }
+  if (!r.ok) throw new HttpError(502, `AI service error ${r.status}: ${(await r.text()).slice(0, 300)}`);
+  return (await r.json()) as T;
+}
+
 export async function aiIngest(fields: Record<string, string | number | boolean | undefined | null>, file: Buffer, filename: string, mime: string) {
   const fd = new FormData();
   for (const [k, v] of Object.entries(fields)) if (v !== undefined && v !== null) fd.append(k, String(v));

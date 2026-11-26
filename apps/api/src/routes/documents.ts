@@ -70,7 +70,7 @@ r.get("/:id", asyncH(async (req, res) => {
   const d = await getDocForUser(req.user!, String(req.params.id));
   const [entities, citations] = await Promise.all([
     LegalEntity.find({ documentId: d._id }).sort({ count: -1 }).limit(300).lean(),
-    Citation.find({ documentId: d._id }).lean(),
+    Citation.find({ documentId: d._id, engine: { $ne: "verification" } }).lean(),
   ]);
   await audit(req, { action: "document.view", resourceType: "document", resourceId: String(d._id) });
   res.json({ document: { ...d.toObject(), id: String(d._id) }, entities, citations });

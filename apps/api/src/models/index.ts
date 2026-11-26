@@ -170,14 +170,41 @@ const citationSchema = new Schema(
     documentId: { type: ObjectId, ref: "Document", required: true, index: true },
     orgId: { type: ObjectId, ref: "Organization" },
     repo: String,
-    citation: { type: String, required: true, index: true },
+    // ingest = extracted during document processing (existing); verification = Citation & Precedent engine
+    engine: { type: String, enum: ["ingest", "verification"], default: "ingest", index: true },
+    citation: { type: String, index: true, required: function (this: { engine?: string }) { return this.engine !== "verification"; } },
     reporter: String,
     caseName: String,
     count: Number,
     linkedDocumentId: { type: ObjectId, ref: "Document" }, // resolved to a judgment in the public repository
+    // ---- verification engine fields
+    caseId: { type: ObjectId, ref: "Case", index: true },
+    createdBy: { type: ObjectId, ref: "User" },
+    year: Number,
+    court: String,
+    courtBasis: String,
+    occurrences: [Schema.Types.Mixed], // [{page, sentence, treatment, basis, explicit}]
+    treatment: Schema.Types.Mixed,     // strongest treatment found in the citing text, with its sentence
+    verification: {
+      status: { type: String, enum: ["UNVERIFIED", "VERIFIED", "PARTIALLY_VERIFIED", "NOT_FOUND", "CONFLICTING_SOURCES", "MANUAL_REVIEW_REQUIRED"], default: "UNVERIFIED" },
+      checkedAt: Date,
+      checkedBy: { type: ObjectId, ref: "User" },
+      source: String,      // indian_kanoon | local_public_repository | manual
+      sourceUrl: String,
+      matchedTitle: String,
+      matchedCourt: String,
+      matchedDate: String,
+      ikTid: String,
+      scores: Schema.Types.Mixed,
+      supportingPassage: String,
+      reasons: [String],
+      limitations: [String],
+      manualNote: String,
+    },
   },
   opts,
 );
+citationSchema.index({ documentId: 1, engine: 1 });
 const legalEntitySchema = new Schema(
   {
     documentId: { type: ObjectId, ref: "Document", required: true, index: true },
@@ -328,6 +355,232 @@ const bridgeOverrideSchema = new Schema(
   opts,
 );
 
+/* ================= Case Timeline & Hearing Management ================= */
+export const EVENT_TYPES = ["filing", "fir", "incident", "investigation", "arrest", "charge_sheet", "hearing", "interim_order", "judgment", "deadline", "other"] as const;
+const caseEventSchema = new Schema(
+  {
+    orgId: { type: ObjectId, ref: "Organization", required: true, index: true },
+    caseId: { type: ObjectId, ref: "Case", required: true, index: true },
+    createdBy: { type: ObjectId, ref: "User", required: true },
+    date: { type: Date, required: true },
+    dateText: { type: String, maxlength: 80 },  // literal date string from the source document
+    type: { type: String, enum: EVENT_TYPES, required: true },
+    title: { type: String, required: true, trim: true, maxlength: 200 },
+    description: { type: String, maxlength: 4000 },
+    origin: { type: String, enum: ["manual", "ai"], required: true },
+    status: { type: String, enum: ["proposed", "verified", "rejected"], required: true, index: true },
+    source: { documentId: { type: ObjectId, ref: "Document" }, documentTitle: String, page: Number, excerpt: { type: String, maxlength: 1000 } },
+    ai: { confidence: String, method: String, reasons: [String], candidateId: String, needsVerification: Boolean },
+    verifiedBy: { type: ObjectId, ref: "User" },
+    verifiedAt: Date,
+  },
+  opts,
+);
+caseEventSchema.index({ caseId: 1, status: 1, date: 1 });
+
+const hearingSchema = new Schema(
+  {
+    orgId: { type: ObjectId, ref: "Organization", required: true, index: true },
+    caseId: { type: ObjectId, ref: "Case", required: true, index: true },
+    createdBy: { type: ObjectId, ref: "User", required: true },
+    court: { type: String, required: true, trim: true, maxlength: 200 },
+    courtHall: { type: String, trim: true, maxlength: 60 },
+    judge: { type: String, trim: true, maxlength: 200 },
+    caseNumber: { type: String, trim: true, maxlength: 120 },
+    scheduledAt: { type: Date, required: true },
+    purpose: { type: String, required: true, trim: true, maxlength: 300 },
+    status: { type: String, enum: ["scheduled", "held", "adjourned", "cancelled"], default: "scheduled", index: true },
+    outcome: { type: String, maxlength: 4000 },
+    nextHearingId: { type: ObjectId, ref: "Hearing" },
+    previousHearingId: { type: ObjectId, ref: "Hearing" },
+    notes: { type: String, maxlength: 4000 },
+  },
+  opts,
+);
+hearingSchema.index({ orgId: 1, scheduledAt: 1 });
+hearingSchema.index({ caseId: 1, scheduledAt: -1 });
+
+const reminderSchema = new Schema(
+  {
+    orgId: { type: ObjectId, ref: "Organization", required: true, index: true },
+    caseId: { type: ObjectId, ref: "Case", required: true, index: true },
+    userId: { type: ObjectId, ref: "User", required: true, index: true },
+    kind: { type: String, enum: ["hearing", "deadline", "filing", "custom"], required: true },
+    title: { type: String, required: true, trim: true, maxlength: 200 },
+    notes: { type: String, maxlength: 2000 },
+    dueAt: { type: Date, required: true },
+    remindAt: { type: Date, required: true },
+    hearingId: { type: ObjectId, ref: "Hearing" },
+    status: { type: String, enum: ["open", "done", "dismissed"], default: "open", index: true },
+    completedAt: Date,
+  },
+  opts,
+);
+reminderSchema.index({ userId: 1, status: 1, remindAt: 1 });
+
+/* ================= Document Comparison ================= */
+const documentComparisonSchema = new Schema(
+  {
+    orgId: { type: ObjectId, ref: "Organization", required: true, index: true },
+    createdBy: { type: ObjectId, ref: "User", required: true, index: true },
+    caseId: { type: ObjectId, ref: "Case", index: true },
+    title: { type: String, trim: true, maxlength: 300 },
+    documents: [{ _id: false, documentId: { type: ObjectId, ref: "Document", required: true }, title: String, docType: String, pageCount: Number, sha256: String }],
+    options: { useNer: Boolean, useLlm: Boolean },
+    status: { type: String, enum: ["queued", "processing", "done", "failed"], default: "queued", index: true },
+    error: String,
+    stats: Schema.Types.Mixed,
+    resultId: { type: ObjectId, ref: "ComparisonResult" },
+    observations: [{ userId: { type: ObjectId, ref: "User" }, userName: String, text: { type: String, maxlength: 4000 }, ref: String, at: Date }],
+    startedAt: Date,
+    finishedAt: Date,
+  },
+  opts,
+);
+const comparisonResultSchema = new Schema(
+  {
+    comparisonId: { type: ObjectId, ref: "DocumentComparison", required: true, unique: true },
+    orgId: { type: ObjectId, ref: "Organization", required: true, index: true },
+    result: Schema.Types.Mixed,
+  },
+  opts,
+);
+
+/* ================= Citation & Precedent Verification ================= */
+const precedentRelationshipSchema = new Schema(
+  {
+    orgId: { type: ObjectId, ref: "Organization", required: true, index: true },
+    caseId: { type: ObjectId, ref: "Case", index: true },
+    sourceDocumentId: { type: ObjectId, ref: "Document", index: true }, // uploaded judgment (when the citing side is ours)
+    citationId: { type: ObjectId, ref: "Citation", index: true },
+    from: { title: String, court: String, date: String, citation: String, ikTid: String, url: String, documentId: { type: ObjectId, ref: "Document" } },
+    to: { title: String, court: String, date: String, citation: String, ikTid: String, url: String, documentId: { type: ObjectId, ref: "Document" } },
+    relation: { type: String, enum: ["cites", "cited_by", "similar"], required: true },
+    treatment: { type: String, enum: ["followed", "distinguished", "referred", "overruled", "reversed", "modified", "cited_by_counsel", "unknown"], default: "unknown" },
+    treatmentBasis: String,
+    evidenceSentence: { type: String, maxlength: 1500 },
+    source: { type: String, enum: ["uploaded_judgment_text", "indian_kanoon_citelist", "indian_kanoon_citedbylist", "semantic_similarity"], required: true },
+    verified: { type: Boolean, default: false },
+    needsReview: Boolean,
+  },
+  opts,
+);
+precedentRelationshipSchema.index({ orgId: 1, "from.ikTid": 1, "to.ikTid": 1, relation: 1 });
+
+const citationVerificationLogSchema = new Schema(
+  {
+    orgId: { type: ObjectId, ref: "Organization", required: true, index: true },
+    citationId: { type: ObjectId, ref: "Citation", required: true, index: true },
+    userId: { type: ObjectId, ref: "User", required: true },
+    at: { type: Date, default: () => new Date(), index: true },
+    query: String,
+    sourcesChecked: [String],
+    candidates: [Schema.Types.Mixed],
+    result: String,
+    scores: Schema.Types.Mixed,
+    costInr: Number,
+    error: String,
+  },
+  { timestamps: false },
+);
+
+/* ================= Evidence Management ================= */
+export const EVIDENCE_CATEGORIES = ["documentary", "digital", "photographic", "audio", "video", "supporting"] as const;
+const evidenceSchema = new Schema(
+  {
+    evidenceId: { type: String, required: true, unique: true }, // human-readable, e.g. EV-2026-000012
+    orgId: { type: ObjectId, ref: "Organization", required: true, index: true },
+    caseId: { type: ObjectId, ref: "Case", required: true, index: true },
+    uploadedBy: { type: ObjectId, ref: "User", required: true },
+    custodianId: { type: ObjectId, ref: "User", required: true },
+    category: { type: String, enum: EVIDENCE_CATEGORIES, required: true, index: true },
+    title: { type: String, required: true, trim: true, maxlength: 300 },
+    description: { type: String, maxlength: 4000 },
+    sourceInfo: { type: String, maxlength: 1000 },  // where/how obtained (as stated by the uploader)
+    originalName: { type: String, required: true, maxlength: 300 },
+    mimeType: { type: String, required: true },
+    format: String,
+    sizeBytes: { type: Number, required: true },
+    sha256: { type: String, required: true, index: true }, // of the ORIGINAL (version 1); never changes
+    currentVersion: { type: Number, default: 1 },
+    tags: [{ type: String, maxlength: 40 }],
+    status: { type: String, enum: ["queued", "processing", "analyzed", "failed", "stored"], default: "queued", index: true },
+    analysisOptions: { describe: Boolean, transcribe: Boolean, analyzeFrames: Boolean, ocrLang: String },
+    analysis: Schema.Types.Mixed,
+    extractedText: { type: String, select: false },
+    processingError: String,
+    attempts: { type: Number, default: 0 },
+    links: [new Schema({ type: { type: String, enum: ["fir", "charge_sheet", "statement", "judgment", "document"], required: true },
+      documentId: { type: ObjectId, ref: "Document", required: true }, note: { type: String, maxlength: 500 }, linkedBy: { type: ObjectId, ref: "User" }, at: Date })],
+    lastIntegrityCheck: { at: Date, ok: Boolean, by: { type: ObjectId, ref: "User" } },
+  },
+  opts,
+);
+evidenceSchema.index({ orgId: 1, caseId: 1, createdAt: -1 });
+
+const evidenceVersionSchema = new Schema(
+  {
+    evidenceRef: { type: ObjectId, ref: "Evidence", required: true, index: true },
+    orgId: { type: ObjectId, ref: "Organization", required: true },
+    version: { type: Number, required: true },
+    sha256: { type: String, required: true },
+    sizeBytes: Number,
+    mimeType: String,
+    originalName: String,
+    storagePath: { type: String, required: true, select: false },
+    uploadedBy: { type: ObjectId, ref: "User", required: true },
+    reason: { type: String, maxlength: 1000 },
+  },
+  { timestamps: { createdAt: true, updatedAt: false } },
+);
+evidenceVersionSchema.index({ evidenceRef: 1, version: 1 }, { unique: true });
+
+const evidenceAccessLogSchema = new Schema(
+  {
+    evidenceRef: { type: ObjectId, ref: "Evidence", required: true, index: true },
+    orgId: { type: ObjectId, ref: "Organization", required: true },
+    userId: { type: ObjectId, ref: "User", required: true },
+    action: { type: String, required: true },
+    version: Number,
+    ip: String,
+    at: { type: Date, default: () => new Date(), index: true },
+    meta: Schema.Types.Mixed,
+  },
+  { timestamps: false },
+);
+
+/** Append-only, hash-chained custody record. Each entry stores the SHA-256 of the previous entry, so any
+ *  edit or deletion breaks the chain and is detected by verification. Update/delete operations are blocked. */
+const custodySchema = new Schema(
+  {
+    evidenceRef: { type: ObjectId, ref: "Evidence", required: true, index: true },
+    orgId: { type: ObjectId, ref: "Organization", required: true },
+    seq: { type: Number, required: true },
+    action: { type: String, enum: ["uploaded", "accessed", "downloaded", "transferred", "integrity_verified", "version_added", "analyzed", "metadata_updated", "linked"], required: true },
+    actorId: { type: ObjectId, ref: "User", required: true },
+    actorName: String,
+    fromCustodianId: { type: ObjectId, ref: "User" },
+    toCustodianId: { type: ObjectId, ref: "User" },
+    at: { type: Date, required: true },
+    details: Schema.Types.Mixed,
+    integrity: { ok: Boolean, expected: String, actual: String, version: Number },
+    prevHash: { type: String, required: true },
+    hash: { type: String, required: true },
+  },
+  { timestamps: false },
+);
+custodySchema.index({ evidenceRef: 1, seq: 1 }, { unique: true });
+for (const op of ["updateOne", "updateMany", "findOneAndUpdate", "replaceOne", "deleteOne", "deleteMany", "findOneAndDelete", "findOneAndReplace"] as const) {
+  custodySchema.pre(op, function () {
+    throw new Error("chain_of_custody is append-only");
+  });
+}
+custodySchema.pre("save", function () {
+  if (!this.isNew) throw new Error("chain_of_custody is append-only");
+});
+
+const counterSchema = new Schema({ _id: { type: String, required: true }, seq: { type: Number, default: 0 } }, { timestamps: false });
+
 export const Organization = mongoose.model("Organization", organizationSchema, "organizations");
 export const User = mongoose.model("User", userSchema, "users");
 export const Case = mongoose.model("Case", caseSchema, "cases");
@@ -347,6 +600,18 @@ export const ModelHealth = mongoose.model("ModelHealth", modelHealthSchema, "mod
 export const SavedRef = mongoose.model("SavedRef", savedRefSchema, "saved_references");
 export const IkUsage = mongoose.model("IkUsage", ikUsageSchema, "ik_usage");
 export const BridgeOverride = mongoose.model("BridgeOverride", bridgeOverrideSchema, "bridge_overrides");
+export const CaseEvent = mongoose.model("CaseEvent", caseEventSchema, "case_events");
+export const Hearing = mongoose.model("Hearing", hearingSchema, "hearings");
+export const CaseReminder = mongoose.model("CaseReminder", reminderSchema, "case_reminders");
+export const DocumentComparison = mongoose.model("DocumentComparison", documentComparisonSchema, "document_comparisons");
+export const ComparisonResult = mongoose.model("ComparisonResult", comparisonResultSchema, "comparison_results");
+export const PrecedentRelationship = mongoose.model("PrecedentRelationship", precedentRelationshipSchema, "precedent_relationships");
+export const CitationVerificationLog = mongoose.model("CitationVerificationLog", citationVerificationLogSchema, "citation_verification_logs");
+export const Evidence = mongoose.model("Evidence", evidenceSchema, "evidence");
+export const EvidenceVersion = mongoose.model("EvidenceVersion", evidenceVersionSchema, "evidence_versions");
+export const EvidenceAccessLog = mongoose.model("EvidenceAccessLog", evidenceAccessLogSchema, "evidence_access_logs");
+export const ChainOfCustody = mongoose.model("ChainOfCustody", custodySchema, "chain_of_custody");
+export const Counter = mongoose.model("Counter", counterSchema, "counters");
 
 export type UserDoc = InferSchemaType<typeof userSchema> & { _id: Types.ObjectId };
 export const isValidId = (id: unknown): id is string => typeof id === "string" && Types.ObjectId.isValid(id);

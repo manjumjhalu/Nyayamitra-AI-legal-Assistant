@@ -132,12 +132,12 @@ async function persistResult(id: string, doc: any, r: any, logs: any[]) {
     },
   );
   const scope = { documentId: id, orgId: doc.orgId, repo: doc.repo };
-  await Promise.all([LegalEntity.deleteMany({ documentId: id }), Citation.deleteMany({ documentId: id })]);
+  await Promise.all([LegalEntity.deleteMany({ documentId: id }), Citation.deleteMany({ documentId: id, engine: { $ne: "verification" } })]);
   const ents = Object.entries(grouped).flatMap(([label, list]) => list.slice(0, 200).map((e) => ({ ...scope, label, text: e.text.slice(0, 300), count: e.count })));
   if (ents.length) await LegalEntity.insertMany(ents);
   if (r.citations?.length) {
     // link citations to judgments already in the approved public repository (exact citation string match)
-    const known = await Citation.find({ citation: { $in: r.citations.map((c: any) => c.citation) }, repo: "public", linkedDocumentId: { $ne: null } }).lean();
+    const known = await Citation.find({ citation: { $in: r.citations.map((c: any) => c.citation) }, repo: "public", linkedDocumentId: { $ne: null }, engine: { $ne: "verification" } }).lean();
     const linkMap = new Map(known.map((k) => [k.citation, k.linkedDocumentId]));
     await Citation.insertMany(r.citations.map((c: any) => ({ ...scope, citation: c.citation, reporter: c.reporter, caseName: c.case_name, count: c.count, linkedDocumentId: linkMap.get(c.citation) })));
   }

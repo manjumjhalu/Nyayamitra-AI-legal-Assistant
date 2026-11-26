@@ -16,6 +16,10 @@ import docRoutes from "./routes/documents.js";
 import researchRoutes from "./routes/research.js";
 import ikanoonRoutes from "./routes/ikanoon.js";
 import systemRoutes from "./routes/system.js";
+import timelineRoutes from "./routes/timeline.js";
+import comparisonRoutes from "./routes/comparisons.js";
+import citationRoutes from "./routes/citations.js";
+import evidenceRoutes from "./routes/evidence.js";
 import { caseFilter } from "./services/access.js";
 import { aiJson } from "./services/aiClient.js";
 
@@ -59,6 +63,11 @@ export function createApp() {
   app.use("/api/admin", adminRoutes);
   app.use("/api/ikanoon", ikanoonRoutes);
   app.use("/api/system", systemRoutes);
+  app.use("/api/timeline", timelineRoutes);
+  app.use("/api/comparisons", comparisonRoutes);
+  app.use("/api/citations", citationRoutes);
+  app.use("/api/evidence", evidenceRoutes);
+  app.get("/api/docs/modules", (_req, res) => res.sendFile(path.join(ROOT_DIR, "docs", "API_MODULES.md")));
 
   /** Advocate dashboard aggregate (everything scoped to what the user may see). */
   app.get("/api/dashboard", requireAuth, asyncH(async (req, res) => {

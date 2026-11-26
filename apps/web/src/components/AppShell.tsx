@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Activity, ArrowRightLeft, BarChart3, BookOpenText, Briefcase, Globe, Lightbulb, Network, Search, FileStack, Gauge, LogOut, Menu, MessagesSquare, Settings2, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
+import { BadgeCheck, CalendarClock, Fingerprint, GitCompare, Activity, ArrowRightLeft, BarChart3, BookOpenText, Briefcase, Globe, Lightbulb, Network, Search, FileStack, Gauge, LogOut, Menu, MessagesSquare, Settings2, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
 import { useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../lib/auth";
@@ -7,7 +7,7 @@ import { cx } from "../lib/format";
 import { usePrefs } from "../lib/prefs";
 import { Logo } from "./ui";
 
-type NavItem = { to: string; label: string; icon: typeof Gauge; end?: boolean; children?: { to: string; label: string; icon: typeof Gauge }[] };
+type NavItem = { to: string; label: string; icon: typeof Gauge; end?: boolean; adminOnly?: boolean; children?: { to: string; label: string; icon: typeof Gauge }[] };
 const NAV: NavItem[] = [
   { to: "/app", label: "Dashboard", icon: Gauge, end: true },
   { to: "/app/cases", label: "Cases", icon: Briefcase },
@@ -22,7 +22,11 @@ const NAV: NavItem[] = [
     { to: "/app/research/analytics", label: "Outcome analytics", icon: BarChart3 },
   ] },
   { to: "/app/drafting", label: "Drafting", icon: Sparkles },
-  { to: "/app/status", label: "AI Model Status", icon: Activity },
+  { to: "/app/case-timeline", label: "Case Timeline", icon: CalendarClock },
+  { to: "/app/document-comparison", label: "Document Comparison", icon: GitCompare },
+  { to: "/app/citation-verification", label: "Citation Verification", icon: BadgeCheck },
+  { to: "/app/evidence-management", label: "Evidence Management", icon: Fingerprint },
+  { to: "/app/status", label: "AI Model Status", icon: Activity, adminOnly: true },
 ];
 
 export default function AppShell() {
@@ -34,7 +38,7 @@ export default function AppShell() {
 
   const nav = (
     <nav className="scroll-thin -mr-2 flex flex-1 flex-col gap-1 overflow-y-auto pr-2">
-      {NAV.map(({ to, label, icon: Icon, end, children }) => children ? (
+      {NAV.filter((n) => !n.adminOnly || user?.role === "admin").map(({ to, label, icon: Icon, end, children }) => children ? (
         <div key={to}>
           <div className={cx("flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm", loc.pathname.startsWith(to) ? "text-gold-soft" : "text-mist")}>
             <Icon className="h-[18px] w-[18px]" strokeWidth={1.6} />

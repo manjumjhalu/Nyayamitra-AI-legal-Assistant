@@ -140,7 +140,9 @@ describe("rbac", () => {
 
 describe("model status", () => {
   it("never reports models as connected when the AI service is unreachable", async () => {
-    const t = (await request(app).post("/api/auth/login").send({ email: "a@example.test", password: "Passw0rd123" })).body.accessToken;
+    const adv = (await request(app).post("/api/auth/login").send({ email: "a@example.test", password: "Passw0rd123" })).body.accessToken;
+    expect((await request(app).get("/api/system/status").set("authorization", `Bearer ${adv}`)).status).toBe(403); // admin-only page
+    const t = (await request(app).post("/api/auth/login").send({ email: "admin@example.test", password: "Passw0rd123" })).body.accessToken;
     const r = await request(app).get("/api/system/status").set("authorization", `Bearer ${t}`);
     expect(r.status).toBe(200);
     const by = Object.fromEntries(r.body.components.map((c: any) => [c.key, c]));

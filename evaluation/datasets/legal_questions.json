@@ -1,0 +1,28 @@
+{
+  "name": "legal_questions",
+  "provenance": "Questions and reference facts written by the project developer. Statutory correspondences were verified against the UP Police BNS-IPC table and the CAPT Bhopal BNSS-CrPC table (cross-checked 2026-11-25); case holdings against the judgment texts imported from Indian Kanoon. Factual correctness is scored automatically as the share of required reference facts present in the answer (keyword groups, any synonym in a group counts). This is NOT a human rating.",
+  "items": [
+    {"id": "q1", "category": "statute correspondence", "question": "Which section of the Bharatiya Nagarik Suraksha Sanhita (BNSS) corresponds to Section 438 of the Code of Criminal Procedure (anticipatory bail)? Answer briefly.",
+     "facts": [["482"]], "source": "CAPT Bhopal BNSS-CrPC correspondence table"},
+    {"id": "q2", "category": "statute correspondence", "question": "Which section of the Bharatiya Nyaya Sanhita (BNS) provides the punishment for murder, replacing Section 302 of the Indian Penal Code? Answer briefly.",
+     "facts": [["103"]], "source": "UP Police BNS-IPC corresponding section table"},
+    {"id": "q3", "category": "legal concepts", "question": "Explain the difference between the IPC and the BNS in three or four sentences.",
+     "facts": [["Bharatiya Nyaya Sanhita", "BNS"], ["Indian Penal Code", "IPC"], ["2023"], ["replac", "supersed", "repeal"]], "source": "Bharatiya Nyaya Sanhita, 2023 (replaced the Indian Penal Code, 1860)"},
+    {"id": "q4", "category": "FIR analysis", "question": "An FIR states that the accused attacked the victim with an iron rod after a land dispute and the victim died in hospital the same night. Identify the main legal issue and the offence most likely to be invoked under the BNS.",
+     "facts": [["murder", "culpable homicide", "103", "101", "105"]], "source": "BNS 101/103 (murder), 100/105 (culpable homicide)"},
+    {"id": "q5", "category": "judgment summary", "question": "Summarise this court order in two sentences: 'The petitioner seeks to quash proceedings under Section 482 Cr.P.C. The charge sheet contains specific allegations of dowry harassment supported by two independent witnesses. Disputed questions of fact cannot be decided in a petition under Section 482. The petition is dismissed and the trial court shall proceed in accordance with law.'",
+     "facts": [["dismiss"], ["482"], ["disputed", "fact"]], "source": "supplied text (synthetic order written for this benchmark)"},
+    {"id": "q6", "category": "case law", "question": "What did the Supreme Court hold in Shreya Singhal v. Union of India (2015) about Section 66A of the Information Technology Act?",
+     "facts": [["66A"], ["unconstitutional", "struck down", "invalid", "void", "violat"]], "source": "Shreya Singhal v. Union of India, Supreme Court, 24 March 2015 (indiankanoon.org/doc/110813550)"},
+    {"id": "q7", "category": "statute", "question": "Under which section of the Code of Criminal Procedure can the police issue a notice of appearance instead of arresting a person? Answer briefly.",
+     "facts": [["41A", "41-A"]], "source": "CrPC s.41A (BNSS s.35)"},
+    {"id": "q8", "category": "constitution", "question": "Which Article of the Constitution of India protects the right to life and personal liberty? Answer briefly.",
+     "facts": [["21"]], "source": "Constitution of India, Article 21"},
+    {"id": "q9", "category": "reasoning", "question": "Explain the reasoning in this passage: 'Arrest brings humiliation, curtails freedom and casts scars forever. The police must not arrest an accused in a Section 498A IPC case merely because it is lawful to do so; they must satisfy themselves about the necessity of arrest under the parameters of Section 41 Cr.P.C.'",
+     "facts": [["498A", "498-A"], ["41"], ["necess", "justif"]], "source": "paraphrase of Arnesh Kumar v. State of Bihar (2014), indiankanoon.org/doc/2982624"},
+    {"id": "q10", "category": "case law", "question": "According to Vineeta Sharma v. Rakesh Sharma (2020), does a daughter's right as a coparcener depend on whether her father was alive on 9 September 2005?",
+     "facts": [["not", "no", "irrespective", "regardless"], ["daughter"], ["coparcen"]], "source": "Vineeta Sharma v. Rakesh Sharma, Supreme Court, 11 August 2020 (indiankanoon.org/doc/67965481)"}
+  ],
+  "quick_ids": ["q1", "q2", "q3", "q4", "q6"],
+  "consistency_question": "q8"
+}

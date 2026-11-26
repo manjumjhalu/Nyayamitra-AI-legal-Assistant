@@ -16,6 +16,7 @@ from ..config import get_settings
 
 PUBLIC = "public_legal"
 PRIVATE = "private_legal"
+EVIDENCE = "evidence_private"  # case evidence text (Evidence Management); org-scoped exactly like PRIVATE
 _lock = threading.Lock()
 _client = None
 
@@ -35,7 +36,7 @@ def client():
 
 
 def collection(name: str):
-    if name not in (PUBLIC, PRIVATE):
+    if name not in (PUBLIC, PRIVATE, EVIDENCE):
         raise ValueError(f"unknown collection {name}")
     return client().get_or_create_collection(name=name, metadata={"hnsw:space": "cosine"}, embedding_function=None)
 
@@ -67,9 +68,9 @@ def upsert_chunks(coll: str, ids: list[str], texts: list[str], embeddings: list[
 def build_where(coll: str, org_id: str | None, case_id: str | None = None, doc_ids: list[str] | None = None,
                 extra: dict | None = None) -> dict | None:
     clauses: list[dict] = []
-    if coll == PRIVATE:
+    if coll in (PRIVATE, EVIDENCE):
         if not org_id:
-            raise ScopeError("private_legal queries require org_id")
+            raise ScopeError(f"{coll} queries require org_id")
         clauses.append({"org_id": {"$eq": org_id}})
     if case_id:
         clauses.append({"case_id": {"$eq": case_id}})

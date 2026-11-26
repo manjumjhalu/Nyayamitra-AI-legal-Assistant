@@ -185,12 +185,12 @@ for ($i = 0; $i -lt 90; $i++) {
 }
 if ($ready) {
   Ok "AI service ready  (LLM $($h.ai.llm.model), NER $(if ($h.ai.ner.ok) {'online'} else {'OFFLINE'}), OCR $($h.ai.ocr.primary), $($h.ai.vectors.public_legal + $h.ai.vectors.private_legal) indexed passages)"
-} else { Warn "AI service is still loading; open 'AI Model Status' in the app to watch it." }
+} else { Warn "AI service is still loading; open 'AI Model Status' (admin) in the app to watch it." }
 
 Write-Host ""
 Write-Host "  NyayaMitra is running:  http://localhost:4000" -ForegroundColor Green
 Write-Host "  Local logins:           data\DEV_CREDENTIALS.local.md" -ForegroundColor Gray
-Write-Host "  Real model checks:      'AI Model Status' page in the app" -ForegroundColor Gray
+Write-Host "  Real model checks:      'AI Model Status' page (admin login)" -ForegroundColor Gray
 Write-Host "  To stop everything:     double-click stop-nyayamitra.bat" -ForegroundColor Gray
 if (-not $NoBrowser) { Start-Process "http://localhost:4000" }
 exit 0

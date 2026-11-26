@@ -66,6 +66,11 @@ export const PERMISSIONS = {
   "admin:users": ["admin"],
   "admin:audit": ["admin"],
   "admin:models": ["admin"],
+  "timeline:write": ["advocate", "admin"],
+  "compare:run": ["advocate", "judge", "researcher", "admin"],
+  "citation:verify": ["advocate", "judge", "researcher", "admin"],
+  "evidence:read": ["advocate", "judge", "researcher", "admin"],
+  "evidence:write": ["advocate", "admin"],
 } as const satisfies Record<string, readonly Role[]>;
 export type Permission = keyof typeof PERMISSIONS;
 

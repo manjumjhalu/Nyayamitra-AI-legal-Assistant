@@ -1,0 +1,19 @@
+{
+  "name": "retrieval_ground_truth",
+  "provenance": "Queries written by the project developer; each relevant document is a REAL Supreme Court judgment imported into the public knowledge base from Indian Kanoon, identified by its source URL. Relevance was judged from the judgments' actual subject matter. Used for (a) production knowledge-base retrieval Precision@K / Recall@K / MRR (document level) and (b) RAG citation correctness. A query with an empty list has no answer in the knowledge base (tests abstention).",
+  "items": [
+    {"id": "r1", "query": "guidelines to prevent unnecessary arrest in Section 498A IPC cases and compliance with Section 41 and 41A CrPC",
+     "relevant_urls": ["https://indiankanoon.org/doc/2982624/"], "case": "Arnesh Kumar v. State of Bihar (2014)"},
+    {"id": "r2", "query": "why Section 66A of the Information Technology Act was held unconstitutional for vagueness and chilling effect on free speech",
+     "relevant_urls": ["https://indiankanoon.org/doc/110813550/"], "case": "Shreya Singhal v. Union of India (2015)"},
+    {"id": "r3", "query": "daughter's right as coparcener in Hindu joint family property after the 2005 amendment to Section 6 of the Hindu Succession Act",
+     "relevant_urls": ["https://indiankanoon.org/doc/67965481/"], "case": "Vineeta Sharma v. Rakesh Sharma (2020)"},
+    {"id": "r4", "query": "whether anticipatory bail under Section 438 must be limited to a fixed period or can continue till the end of trial",
+     "relevant_urls": ["https://indiankanoon.org/doc/123660783/"], "case": "Sushila Aggarwal v. State (NCT of Delhi) (2020)"},
+    {"id": "r5", "query": "categorisation of offences into categories A B C D for grant of bail and timelines for deciding bail applications",
+     "relevant_urls": ["https://indiankanoon.org/doc/7148380/"], "case": "Satender Kumar Antil v. CBI (2022)"},
+    {"id": "r6", "query": "Ayodhya Ram Janmabhoomi Babri Masjid title suit decision",
+     "relevant_urls": [], "case": "not in the knowledge base (abstention test)"}
+  ],
+  "quick_ids": ["r1", "r2", "r3", "r5", "r6"]
+}

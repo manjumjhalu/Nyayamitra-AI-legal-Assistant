@@ -19,6 +19,10 @@ const Drafting = lazy(() => import("./pages/Drafting"));
 const Admin = lazy(() => import("./pages/Admin"));
 const Profile = lazy(() => import("./pages/Profile"));
 const ModelStatus = lazy(() => import("./pages/ModelStatus"));
+const CaseTimeline = lazy(() => import("./pages/CaseTimeline"));
+const DocumentComparison = lazy(() => import("./pages/DocumentComparison"));
+const CitationVerification = lazy(() => import("./pages/CitationVerification"));
+const EvidenceManagement = lazy(() => import("./pages/EvidenceManagement"));
 
 const Loading = () => <div className="grid min-h-[50vh] place-items-center"><Spinner className="h-6 w-6" /></div>;
 
@@ -52,8 +56,12 @@ export default function App() {
                 <Route path="research" element={<Research />} />
                 <Route path="research/:tab" element={<Research />} />
                 <Route path="drafting" element={<Drafting />} />
+                <Route path="case-timeline" element={<CaseTimeline />} />
+                <Route path="document-comparison" element={<DocumentComparison />} />
+                <Route path="citation-verification" element={<CitationVerification />} />
+                <Route path="evidence-management" element={<EvidenceManagement />} />
                 <Route path="profile" element={<Profile />} />
-                <Route path="status" element={<ModelStatus />} />
+                <Route path="status" element={<Protected role="admin"><ModelStatus /></Protected>} />
                 <Route path="admin" element={<Protected role="admin"><Admin /></Protected>} />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />

@@ -45,7 +45,21 @@ Progress: [docs/CHECKLIST.md](docs/CHECKLIST.md) · Test & evaluation results: [
 Deployment: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) · Fine-tuning: [training/README.md](training/README.md) ·
 Loading real judgments: [docs/REAL_CORPUS.md](docs/REAL_CORPUS.md) · Indian Kanoon: [docs/INDIAN_KANOON.md](docs/INDIAN_KANOON.md)
 
-Model health: **AI Model Status** page in the app, or `servicesi\.venv\Scripts\python scripts\diagnose.py` (real inference against every component).
+Model health: **AI Model Status** page in the app (administrators only), or `services\ai\.venv\Scripts\python scripts\diagnose.py` (real inference against every component).
+
+Model evaluation for reviews: double-click **`RUN_EVALUATION.bat`** (QUICK or FULL). It evaluates every installed model (Qwen/LLM, InLegalBERT, InLegal-SBERT, OpenNyAI NER, PaddleOCR, ChromaDB, hardware) and writes JSON, Excel, an HTML dashboard and a PDF report to `evaluation/reports/`. See [evaluation/README.md](evaluation/README.md).
+
+### Advanced modules (sidebar)
+
+| Page | What it does | AI used |
+|---|---|---|
+| **Case Timeline** `/app/case-timeline` | Chronology per case, AI date extraction from FIRs / charge sheets / judgments (proposals with page references, verified by the advocate), hearings with outcomes and history, reminders, progress tracking, month/week/day calendar filtered by case and court | Rule-based date finding + local LLM labelling |
+| **Document Comparison** `/app/document-comparison` | Two documents side by side (linked scrolling, zoom, selectable text); added / removed / modified / reworded / repeated paragraphs; date, section, case-number and name differences; AI-flagged possible contradictions and explanations (labelled); notes; PDF/DOCX export; save to case | InLegal-SBERT, OpenNyAI NER, local LLM |
+| **Citation Verification** `/app/citation-verification` | Extracts cited cases and statutes from a judgment, verifies each against the public repository and Indian Kanoon (paid calls need confirmation), treatment from the citing sentence, cited-by lists, 3D citation graph, report | Rules, InLegal-SBERT (similar judgments), Indian Kanoon API |
+| **Evidence Management** `/app/evidence-management` | Multi-file upload (PDF, images, audio, video), SHA-256, encrypted versioned storage (no deletion or silent replacement), access log, hash-chained chain of custody, integrity checks, transfers, links to case documents with a relationship map, ID/category/date/semantic search | PaddleOCR, Qwen vision, faster-whisper large-v3 (local), ffprobe/ffmpeg, OpenNyAI NER, ChromaDB |
+
+API reference: [docs/API_MODULES.md](docs/API_MODULES.md) (also at `/api/docs/modules`). Implementation and test status: [MODULE_IMPLEMENTATION_REPORT.md](MODULE_IMPLEMENTATION_REPORT.md).
+Evidence tools record integrity and handling; they do not authenticate evidence or establish admissibility.
 
 ```
 apps/web        React frontend (5173)
@@ -117,6 +131,8 @@ services\ai\.venv\Scripts\python -m pytest services\ai\tests -q
 ```powershell
 npm --prefix apps\api test
 ```
+
+(`apps/api/tests/modules.test.ts` covers the four advanced modules: permissions, organisation isolation, evidence integrity and custody-chain tamper detection; `services/ai/tests/test_modules.py` covers timeline, comparison, citation and report logic.)
 
 ```powershell
 training\.venv\Scripts\python -m pytest training\tests -q

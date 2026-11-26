@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { AlertTriangle, ArrowRightLeft, CalendarRange, Check, FileText, Fingerprint, Languages, MessagesSquare, RefreshCw, ScanText, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import PdfViewer from "../components/PdfViewer";
 import { Disclaimer, Empty, ErrorNote, Panel, Spinner, StatusPill, Tabs } from "../components/ui";
 import UploadDropzone from "../components/UploadDropzone";
@@ -91,7 +91,8 @@ export function DocumentDetail() {
   const [timeline, setTimeline] = useState<any[] | null>(null);
   const [similar, setSimilar] = useState<any[] | null>(null);
   const [actionErr, setActionErr] = useState<unknown>(null);
-  const [viewPage, setViewPage] = useState<number | undefined>();
+  const [qs] = useSearchParams();
+  const [viewPage, setViewPage] = useState<number | undefined>(() => Number(qs.get("page")) || undefined);
 
   const load = () => api(`/documents/${id}`).then((r) => { setData(r); setAnalysis(r.document.analyses ?? {}); if (r.document.timeline?.length) setTimeline(r.document.timeline); }).catch(setErr);
   useEffect(() => { load(); }, [id]);

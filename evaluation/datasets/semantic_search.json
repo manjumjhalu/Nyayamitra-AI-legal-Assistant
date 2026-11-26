@@ -1,0 +1,41 @@
+{
+  "name": "semantic_search",
+  "provenance": "Corpus: one-line descriptions of Indian statutory provisions written by the project developer; the old/new section correspondences were verified against the UP Police (BNS-IPC) and CAPT Bhopal (BNSS-CrPC) tables. Queries are lay or practitioner paraphrases written by the developer; each lists the provision(s) that answer it. Used to measure InLegal-SBERT embedding retrieval quality (Precision@1/3/5, Recall@5, MRR, cosine similarity).",
+  "corpus": [
+    {"id": "d1", "text": "Section 438 CrPC (Section 482 BNSS): direction for grant of bail to a person apprehending arrest, known as anticipatory bail."},
+    {"id": "d2", "text": "Section 302 IPC (Section 103 BNS): punishment for murder, death or imprisonment for life and fine."},
+    {"id": "d3", "text": "Section 498A IPC (Section 85 BNS): husband or relative of husband of a woman subjecting her to cruelty."},
+    {"id": "d4", "text": "Section 304B IPC (Section 80 BNS): dowry death of a woman within seven years of marriage after cruelty or harassment for dowry."},
+    {"id": "d5", "text": "Section 420 IPC (Section 318 BNS): cheating and dishonestly inducing delivery of property."},
+    {"id": "d6", "text": "Section 379 IPC (Section 303 BNS): punishment for theft of movable property."},
+    {"id": "d7", "text": "Section 154 CrPC (Section 173 BNSS): information in cognizable cases, registration of the First Information Report by the police."},
+    {"id": "d8", "text": "Section 41A CrPC (Section 35 BNSS): notice of appearance before a police officer where arrest is not required."},
+    {"id": "d9", "text": "Section 125 CrPC (Section 144 BNSS): order for maintenance of wives, children and parents."},
+    {"id": "d10", "text": "Section 482 CrPC (Section 528 BNSS): saving of inherent powers of the High Court to prevent abuse of process and quash proceedings."},
+    {"id": "d11", "text": "Section 65B Indian Evidence Act (Section 63 BSA): admissibility of electronic records with a certificate."},
+    {"id": "d12", "text": "Section 66A Information Technology Act: punishment for sending offensive messages through a communication service, struck down by the Supreme Court."},
+    {"id": "d13", "text": "Section 376 IPC (Section 64 BNS): punishment for rape."},
+    {"id": "d14", "text": "Section 506 IPC (Section 351 BNS): punishment for criminal intimidation."},
+    {"id": "d15", "text": "Article 21 of the Constitution of India: protection of life and personal liberty."},
+    {"id": "d16", "text": "Section 138 Negotiable Instruments Act: dishonour of cheque for insufficiency of funds in the account."}
+  ],
+  "queries": [
+    {"id": "s1", "query": "pre-arrest bail for a person who fears he will be arrested", "relevant": ["d1"]},
+    {"id": "s2", "query": "what is the punishment for intentionally killing a person", "relevant": ["d2"]},
+    {"id": "s3", "query": "wife harassed and treated cruelly by her husband and in-laws", "relevant": ["d3"]},
+    {"id": "s4", "query": "woman died within seven years of marriage because of dowry harassment", "relevant": ["d4"]},
+    {"id": "s5", "query": "fraud by deceiving someone into handing over money", "relevant": ["d5"]},
+    {"id": "s6", "query": "stealing someone's motorcycle", "relevant": ["d6"]},
+    {"id": "s7", "query": "how to lodge a complaint with the police for a serious offence", "relevant": ["d7"]},
+    {"id": "s8", "query": "police should send a notice instead of arresting the accused", "relevant": ["d8"]},
+    {"id": "s9", "query": "monthly allowance for a deserted wife and children", "relevant": ["d9"]},
+    {"id": "s10", "query": "High Court quashing a criminal case to prevent abuse of the process of court", "relevant": ["d10"]},
+    {"id": "s11", "query": "are WhatsApp chats and CCTV footage admissible as evidence", "relevant": ["d11"]},
+    {"id": "s12", "query": "law against offensive social media posts declared unconstitutional", "relevant": ["d12"]},
+    {"id": "s13", "query": "sexual assault without consent punishment", "relevant": ["d13"]},
+    {"id": "s14", "query": "threatening to injure someone or damage their property", "relevant": ["d14"]},
+    {"id": "s15", "query": "fundamental right to life and liberty", "relevant": ["d15"]},
+    {"id": "s16", "query": "cheque bounced because of insufficient balance", "relevant": ["d16"]}
+  ],
+  "quick_ids": ["s1", "s2", "s3", "s4", "s6", "s8", "s10", "s11", "s12", "s16"]
+}

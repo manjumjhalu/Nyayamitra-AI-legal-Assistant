@@ -89,7 +89,7 @@ r.get("/graph", asyncH(async (req, res) => {
   }
   or.push(priv);
   const docs = await Doc.find({ $or: or, status: "processed", deletedAt: null }).select("title repo docType court year sections caseId").sort({ updatedAt: -1 }).limit(q.limit).lean();
-  const cites = await Citation.find({ documentId: { $in: docs.map((d) => d._id) } }).lean();
+  const cites = await Citation.find({ documentId: { $in: docs.map((d) => d._id) }, engine: { $ne: "verification" } }).lean();
   const nodes = new Map<string, any>();
   const links: any[] = [];
   for (const d of docs) {

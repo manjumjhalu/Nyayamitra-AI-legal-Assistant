@@ -25,6 +25,10 @@ from .store import vector
 
 app = FastAPI(title="NyayaMitra AI Service", version="0.1.0")
 
+from .modules.routes import router as modules_router  # noqa: E402  (timeline, comparison, citations, evidence, reports)
+
+app.include_router(modules_router)
+
 
 @app.on_event("startup")
 async def _warmup():

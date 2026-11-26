@@ -1,0 +1,17 @@
+{
+  "name": "ocr_ground_truth",
+  "provenance": "Two kinds of sample: (1) RENDERED images generated at evaluation time from the exact ground-truth text below (clearly synthetic; optional degradations simulate a photocopied scan), and (2) a REAL Supreme Court court-copy PDF page rasterised to an image, whose embedded text layer is the ground truth. CER/WER are computed only where reference text exists.",
+  "items": [
+    {"id": "o1", "kind": "rendered", "lang": "en", "degrade": "none",
+     "text": "IN THE HIGH COURT OF KARNATAKA AT BENGALURU\nCriminal Petition No. 812 of 2024\nThe petitioner seeks anticipatory bail under Section 482 of the BNSS.\nThe petition is allowed subject to conditions."},
+    {"id": "o2", "kind": "rendered", "lang": "en", "degrade": "scan",
+     "text": "FIRST INFORMATION REPORT\nFIR No. 45/2024 Police Station: Jayanagar\nOffence under Section 103(1) of the Bharatiya Nyaya Sanhita, 2023\nDate of occurrence: 13/08/2024 at about 10:30 PM"},
+    {"id": "o3", "kind": "rendered", "lang": "en", "degrade": "rotate",
+     "text": "The accused shall appear before the investigating officer every Monday.\nHe shall not tamper with the evidence or influence the witnesses."},
+    {"id": "o4", "kind": "rendered", "lang": "kn", "degrade": "none",
+     "text": "ಪ್ರಥಮ ವರ್ತಮಾನ ವರದಿ\nಪೊಲೀಸ್ ಠಾಣೆ ಬೆಂಗಳೂರು"},
+    {"id": "o5", "kind": "pdf_page", "lang": "en", "path": "data/samples/real/satender_kumar_antil_v_cbi_SC_2022.pdf", "page": 2,
+     "note": "Real Supreme Court court copy obtained via the Indian Kanoon API; ground truth = the PDF's embedded text layer for that page."}
+  ],
+  "quick_ids": ["o1", "o2", "o5"]
+}
