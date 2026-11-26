@@ -110,6 +110,66 @@ async def evidence_related(body: RelatedIn):
     return {"documents": evidence.related_documents(body.text, body.org_id, body.doc_ids)}
 
 
+class JudgeDoc(BaseModel):
+    doc_id: str
+    title: str = ""
+    doc_type: str | None = None
+
+
+class JudgeCaseIn(BaseModel):
+    org_id: str
+    docs: list[JudgeDoc] = Field(min_length=1, max_length=200)
+    case: dict = Field(default_factory=dict)
+
+
+@router.post("/judge/brief")
+async def judge_brief(body: JudgeCaseIn):
+    from . import judicial
+    try:
+        return await judicial.case_brief(body.org_id, [d.model_dump() for d in body.docs], body.case)
+    except LookupError as e:
+        raise HTTPException(409, str(e))
+
+
+@router.post("/judge/arguments")
+async def judge_arguments(body: JudgeCaseIn):
+    from . import judicial
+    try:
+        return await judicial.argument_analysis(body.org_id, [d.model_dump() for d in body.docs], body.case)
+    except LookupError as e:
+        raise HTTPException(409, str(e))
+
+
+class PageIn(BaseModel):
+    text: str = Field(max_length=200_000)
+    page: int = Field(ge=1)
+    title: str = ""
+
+
+@router.post("/judge/page-summary")
+async def judge_page_summary(body: PageIn):
+    from . import judicial
+    return await judicial.page_summary(body.text, body.page, body.title)
+
+
+class DraftAssistIn(JudgeCaseIn):
+    section: Literal["case_details", "background", "procedural_history", "issues", "submissions", "evidence_considered",
+                     "legal_provisions", "analysis", "findings", "conclusion"]
+    kind: Literal["order", "judgment", "procedural_directions"] = "order"
+    instructions: str = Field(default="", max_length=2000)
+    verified_citations: list[dict] = Field(default_factory=list, max_length=50)
+
+
+@router.post("/judge/draft-section")
+async def judge_draft_section(body: DraftAssistIn):
+    from . import judicial
+    try:
+        return await judicial.draft_section(body.section, body.kind, body.org_id, [d.model_dump() for d in body.docs], body.case,
+                                            body.instructions, body.verified_citations)
+    except LookupError as e:
+        raise HTTPException(409, str(e))
+
+
 class ReportIn(BaseModel):
     title: str = Field(min_length=1, max_length=300)
     subtitle: str = Field(default="", max_length=600)

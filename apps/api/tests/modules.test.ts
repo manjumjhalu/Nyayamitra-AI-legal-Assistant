@@ -222,11 +222,15 @@ describe("evidence management", () => {
     expect(r.status).toBe(422);
     expect(r.body.results[0].duplicateOf).toBe(evCode);
   });
-  it("isolates organisations and non-members; judges read but cannot write", async () => {
+  it("isolates organisations and non-members; judges read only when assigned and cannot write", async () => {
     expect((await request(app).get(`/api/evidence/${evId}`).set(auth(b))).status).toBe(404);
     expect((await request(app).get(`/api/evidence/${evId}/file`).set(auth(b))).status).toBe(404);
     expect((await request(app).get("/api/evidence").set(auth(b))).body.evidence).toHaveLength(0);
     expect((await request(app).get(`/api/evidence/${evId}`).set(auth(a2))).status).toBe(403);
+    expect((await request(app).get(`/api/evidence/${evId}`).set(auth(judge))).status).toBe(404); // not assigned
+    const judgeUser = await M.User.findOne({ email: "judge@mod.test" });
+    await M.JudgeAssignment.create({ judgeId: judgeUser!._id, caseId: caseA, caseOrgId: orgA, assignedBy: judgeUser!._id, authorizationRef: "test roster", authorizedCategories: [] });
+    await M.Case.updateOne({ _id: caseA }, { $addToSet: { judges: judgeUser!._id } });
     expect((await request(app).get(`/api/evidence/${evId}`).set(auth(judge))).status).toBe(200);
     expect((await request(app).patch(`/api/evidence/${evId}`).set(auth(judge)).send({ title: "x" })).status).toBe(403);
     expect((await request(app).post("/api/evidence").set(auth(b)).field("caseId", caseA).attach("files", png, "x.png")).status).toBe(404);

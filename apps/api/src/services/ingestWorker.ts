@@ -131,6 +131,10 @@ async function persistResult(id: string, doc: any, r: any, logs: any[]) {
       },
     },
   );
+  // restricted categories: FIRs and charge sheets detected by the classifier are tagged unless the uploader already chose a category
+  const autoRestricted: Record<string, string> = { fir: "fir", charge_sheet: "charge_sheet" };
+  if (doc.repo === "private" && autoRestricted[r.classification.label])
+    await Doc.updateOne({ _id: id, restrictedCategory: null } as any, { $set: { restrictedCategory: autoRestricted[r.classification.label] } } as any);
   const scope = { documentId: id, orgId: doc.orgId, repo: doc.repo };
   await Promise.all([LegalEntity.deleteMany({ documentId: id }), Citation.deleteMany({ documentId: id, engine: { $ne: "verification" } })]);
   const ents = Object.entries(grouped).flatMap(([label, list]) => list.slice(0, 200).map((e) => ({ ...scope, label, text: e.text.slice(0, 300), count: e.count })));

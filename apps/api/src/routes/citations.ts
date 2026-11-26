@@ -41,7 +41,8 @@ r.post("/extract", aiLimiter, asyncH(async (req, res) => {
   const out = await aiJson("/modules/citations/extract", { page_texts: d.pageTexts }, 120_000);
   const prev = await Citation.find({ documentId: d._id, engine: "verification", orgId: req.user!.orgId }).lean();
   const prevByKey = new Map(prev.map((p) => [keyOf(p), p]));
-  const scope = { documentId: d._id, orgId: d.orgId ?? new Types.ObjectId(req.user!.orgId), repo: d.repo, engine: "verification" as const, caseId: d.caseId, createdBy: req.user!.id };
+  // records are scoped to the viewer's organisation: a judge's verification work stays separate from the parties'
+  const scope = { documentId: d._id, orgId: new Types.ObjectId(req.user!.orgId), repo: d.repo, engine: "verification" as const, caseId: d.caseId, createdBy: req.user!.id };
   const keep = new Set<string>();
   for (const c of out.citations as any[]) {
     const k = keyOf(c);

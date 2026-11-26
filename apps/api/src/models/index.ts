@@ -54,6 +54,9 @@ const caseSchema = new Schema(
     policeStation: { type: String, trim: true, maxlength: 120 },
     sections: [{ type: String, maxlength: 40 }],
     nextHearing: Date,
+    cnr: { type: String, trim: true, maxlength: 16 },              // eCourts Case Number Record, when known
+    priority: { type: String, enum: ["normal", "high", "urgent"], default: "normal" },
+    judges: [{ type: ObjectId, ref: "User", index: true }],         // denormalised from active judge_assignments (sync filter)
     outcome: { type: String, enum: ["pending", "allowed", "dismissed", "partly_allowed", "acquitted", "convicted", "settled", "withdrawn", "bail_granted", "bail_rejected"], default: "pending" },
     notes: { type: String, maxlength: 20000 },
   },
@@ -83,6 +86,7 @@ const documentSchema = new Schema(
     year: Number,
     language: String,
     docType: { type: String, index: true },
+    restrictedCategory: { type: String, enum: ["fir", "police_investigation", "charge_sheet", "witness_statement", "crime_scene_photo", "forensic_report"], index: true },
     classification: Schema.Types.Mixed,
     decisionDate: Date,          // judgment / order date (from the source, e.g. Indian Kanoon publishdate)
     caseNumber: { type: String, maxlength: 300 }, // official case number from the source
@@ -494,6 +498,7 @@ const evidenceSchema = new Schema(
     uploadedBy: { type: ObjectId, ref: "User", required: true },
     custodianId: { type: ObjectId, ref: "User", required: true },
     category: { type: String, enum: EVIDENCE_CATEGORIES, required: true, index: true },
+    restrictedCategory: { type: String, enum: ["fir", "police_investigation", "charge_sheet", "witness_statement", "crime_scene_photo", "forensic_report"], index: true },
     title: { type: String, required: true, trim: true, maxlength: 300 },
     description: { type: String, maxlength: 4000 },
     sourceInfo: { type: String, maxlength: 1000 },  // where/how obtained (as stated by the uploader)
@@ -579,6 +584,159 @@ custodySchema.pre("save", function () {
   if (!this.isNew) throw new Error("chain_of_custody is append-only");
 });
 
+/* ================= Judge Workspace ================= */
+export const RESTRICTED_CATEGORIES = ["fir", "police_investigation", "charge_sheet", "witness_statement", "crime_scene_photo", "forensic_report"] as const;
+export type RestrictedCategory = (typeof RESTRICTED_CATEGORIES)[number];
+
+/** Court authorisation of a judge for a case. Case.judges mirrors the active assignments. */
+const judgeAssignmentSchema = new Schema(
+  {
+    judgeId: { type: ObjectId, ref: "User", required: true, index: true },
+    caseId: { type: ObjectId, ref: "Case", required: true, index: true },
+    caseOrgId: { type: ObjectId, ref: "Organization", required: true },
+    assignedBy: { type: ObjectId, ref: "User", required: true },
+    role: { type: String, enum: ["presiding", "bench_member"], default: "presiding" },
+    court: { type: String, trim: true, maxlength: 200 },
+    authorizationRef: { type: String, trim: true, maxlength: 300 }, // e.g. roster / allocation order reference
+    authorizedCategories: [{ type: String, enum: RESTRICTED_CATEGORIES }],
+    priority: { type: String, enum: ["normal", "high", "urgent"], default: "normal" },
+    status: { type: String, enum: ["active", "revoked"], default: "active", index: true },
+    validUntil: Date,
+    revokedAt: Date,
+    revokedBy: { type: ObjectId, ref: "User" },
+    revokeReason: String,
+  },
+  opts,
+);
+judgeAssignmentSchema.index({ judgeId: 1, caseId: 1, status: 1 });
+
+/** Private to the judge who created them: never returned to any other user, including administrators. */
+const annotationSchema = new Schema(
+  {
+    judgeId: { type: ObjectId, ref: "User", required: true, index: true },
+    caseId: { type: ObjectId, ref: "Case", required: true },
+    documentId: { type: ObjectId, ref: "Document", required: true, index: true },
+    kind: { type: String, enum: ["highlight", "note", "bookmark"], required: true },
+    page: { type: Number, required: true, min: 1 },
+    quote: { type: String, maxlength: 2000 },
+    note: { type: String, maxlength: 4000 },
+    color: { type: String, enum: ["gold", "sage", "rose", "violet"], default: "gold" },
+  },
+  opts,
+);
+annotationSchema.index({ judgeId: 1, documentId: 1, page: 1 });
+
+const judicialNoteSchema = new Schema(
+  {
+    judgeId: { type: ObjectId, ref: "User", required: true, index: true },
+    caseId: { type: ObjectId, ref: "Case", index: true },
+    hearingId: { type: ObjectId, ref: "Hearing" },
+    kind: { type: String, enum: ["note", "observation", "draft_argument", "bookmark", "hearing_note"], default: "note" },
+    title: { type: String, required: true, trim: true, maxlength: 300 },
+    body: { type: String, maxlength: 50000, default: "" },
+    tags: [{ type: String, maxlength: 40 }],
+    link: { url: { type: String, maxlength: 1000 }, documentId: { type: ObjectId, ref: "Document" }, page: Number },
+    pinned: { type: Boolean, default: false },
+  },
+  opts,
+);
+judicialNoteSchema.index({ judgeId: 1, updatedAt: -1 });
+judicialNoteSchema.index({ title: "text", body: "text", tags: "text" });
+
+export const DRAFT_SECTIONS = ["case_details", "background", "procedural_history", "issues", "submissions", "evidence_considered",
+  "legal_provisions", "analysis", "findings", "conclusion"] as const;
+const judicialDraftSchema = new Schema(
+  {
+    judgeId: { type: ObjectId, ref: "User", required: true, index: true },
+    caseId: { type: ObjectId, ref: "Case", required: true, index: true },
+    kind: { type: String, enum: ["order", "judgment", "procedural_directions"], required: true },
+    title: { type: String, required: true, trim: true, maxlength: 300 },
+    // never "signed" / "issued": signing and publication happen outside NyāyaMitra through the authorised process
+    status: { type: String, enum: ["draft", "ready_for_review", "reviewed_by_judge"], default: "draft" },
+    currentVersion: { type: Number, default: 0 },
+    reviewedAt: Date,
+  },
+  opts,
+);
+const judicialDraftVersionSchema = new Schema(
+  {
+    draftId: { type: ObjectId, ref: "JudicialDraft", required: true, index: true },
+    judgeId: { type: ObjectId, ref: "User", required: true },
+    version: { type: Number, required: true },
+    sections: { type: Map, of: String, default: {} },
+    aiAssisted: [{ type: String }], // sections whose text started from an AI suggestion
+    note: { type: String, maxlength: 500 },
+  },
+  { timestamps: { createdAt: true, updatedAt: false } },
+);
+judicialDraftVersionSchema.index({ draftId: 1, version: 1 }, { unique: true });
+
+/** Cached AI outputs for a judge (case brief, argument analysis, page summaries). Private to that judge. */
+const judicialAnalysisSchema = new Schema(
+  {
+    judgeId: { type: ObjectId, ref: "User", required: true, index: true },
+    caseId: { type: ObjectId, ref: "Case", required: true, index: true },
+    kind: { type: String, enum: ["case_brief", "arguments", "page_summary"], required: true },
+    documentId: { type: ObjectId, ref: "Document" },
+    page: Number,
+    documentsUsed: [{ _id: false, documentId: ObjectId, title: String, docType: String }],
+    result: Schema.Types.Mixed,
+    llm: Schema.Types.Mixed,
+  },
+  opts,
+);
+judicialAnalysisSchema.index({ judgeId: 1, caseId: 1, kind: 1, createdAt: -1 });
+
+export const REQUEST_STATUSES = ["pending", "under_review", "approved", "partially_approved", "rejected", "expired", "revoked"] as const;
+const restrictedRequestSchema = new Schema(
+  {
+    requesterId: { type: ObjectId, ref: "User", required: true, index: true },
+    requesterOrgId: { type: ObjectId, ref: "Organization", required: true },
+    caseId: { type: ObjectId, ref: "Case", required: true, index: true },
+    categories: [{ type: String, enum: RESTRICTED_CATEGORIES, required: true }],
+    reason: { type: String, required: true, maxlength: 2000 },
+    lawfulBasis: { type: String, required: true, maxlength: 1000 }, // e.g. court order / certified copy reference
+    status: { type: String, enum: REQUEST_STATUSES, default: "pending", index: true },
+    decisions: [{ _id: false, category: { type: String, enum: RESTRICTED_CATEGORIES }, decision: { type: String, enum: ["approved", "rejected"] }, reason: String }],
+    reviewerId: { type: ObjectId, ref: "User" },
+    reviewNote: { type: String, maxlength: 2000 },
+    reviewedAt: Date,
+    expiresAt: Date,
+  },
+  opts,
+);
+const restrictedPermissionSchema = new Schema(
+  {
+    userId: { type: ObjectId, ref: "User", required: true, index: true },
+    caseId: { type: ObjectId, ref: "Case", required: true, index: true },
+    category: { type: String, enum: RESTRICTED_CATEGORIES, required: true },
+    requestId: { type: ObjectId, ref: "RestrictedAccessRequest", required: true },
+    grantedBy: { type: ObjectId, ref: "User", required: true },
+    expiresAt: Date,
+    revokedAt: Date,
+    revokedBy: { type: ObjectId, ref: "User" },
+    revokeReason: String,
+  },
+  opts,
+);
+restrictedPermissionSchema.index({ userId: 1, caseId: 1, category: 1 });
+const restrictedAuditSchema = new Schema(
+  {
+    at: { type: Date, default: () => new Date(), index: true },
+    userId: { type: ObjectId, ref: "User", index: true },
+    role: String,
+    action: { type: String, required: true }, // request.create | request.review | permission.revoke | access.granted | access.denied
+    caseId: { type: ObjectId, ref: "Case", index: true },
+    category: String,
+    resourceType: String,
+    resourceId: String,
+    requestId: { type: ObjectId, ref: "RestrictedAccessRequest" },
+    basis: String,
+    meta: Schema.Types.Mixed,
+  },
+  { timestamps: false },
+);
+
 const counterSchema = new Schema({ _id: { type: String, required: true }, seq: { type: Number, default: 0 } }, { timestamps: false });
 
 export const Organization = mongoose.model("Organization", organizationSchema, "organizations");
@@ -612,6 +770,15 @@ export const EvidenceVersion = mongoose.model("EvidenceVersion", evidenceVersion
 export const EvidenceAccessLog = mongoose.model("EvidenceAccessLog", evidenceAccessLogSchema, "evidence_access_logs");
 export const ChainOfCustody = mongoose.model("ChainOfCustody", custodySchema, "chain_of_custody");
 export const Counter = mongoose.model("Counter", counterSchema, "counters");
+export const JudgeAssignment = mongoose.model("JudgeAssignment", judgeAssignmentSchema, "judge_assignments");
+export const DocumentAnnotation = mongoose.model("DocumentAnnotation", annotationSchema, "document_annotations");
+export const JudicialNote = mongoose.model("JudicialNote", judicialNoteSchema, "judicial_notes");
+export const JudicialDraft = mongoose.model("JudicialDraft", judicialDraftSchema, "judicial_drafts");
+export const JudicialDraftVersion = mongoose.model("JudicialDraftVersion", judicialDraftVersionSchema, "judicial_draft_versions");
+export const JudicialAnalysis = mongoose.model("JudicialAnalysis", judicialAnalysisSchema, "judicial_analyses");
+export const RestrictedAccessRequest = mongoose.model("RestrictedAccessRequest", restrictedRequestSchema, "restricted_access_requests");
+export const RestrictedPermission = mongoose.model("RestrictedPermission", restrictedPermissionSchema, "restricted_document_permissions");
+export const RestrictedAuditLog = mongoose.model("RestrictedAuditLog", restrictedAuditSchema, "restricted_document_audit_logs");
 
 export type UserDoc = InferSchemaType<typeof userSchema> & { _id: Types.ObjectId };
 export const isValidId = (id: unknown): id is string => typeof id === "string" && Types.ObjectId.isValid(id);

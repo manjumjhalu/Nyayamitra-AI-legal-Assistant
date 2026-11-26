@@ -56,3 +56,5 @@ export const VERIFY_STYLE: Record<string, string> = {
   UNVERIFIED: "border-white/15 text-mist",
 };
 export const fmtSize = (n?: number) => (n == null ? "—" : n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`);
+export const RESTRICTED: Record<string, string> = { fir: "FIR", police_investigation: "Police investigation records", charge_sheet: "Charge sheet",
+  witness_statement: "Witness statements", crime_scene_photo: "Crime-scene photographs", forensic_report: "Forensic evidence / reports" };

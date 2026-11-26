@@ -6,6 +6,8 @@ import { startRetentionJob } from "./services/retention.js";
 import { initialProbe } from "./routes/system.js";
 import { startComparisonWorker } from "./routes/comparisons.js";
 import { startEvidenceWorker } from "./routes/evidence.js";
+import { sweepAssignments } from "./routes/judgeAdmin.js";
+import { sweepRestricted } from "./routes/restricted.js";
 
 async function main() {
   await mongoose.connect(config.mongoUri, { serverSelectionTimeoutMS: 8000 });
@@ -16,6 +18,10 @@ async function main() {
   startComparisonWorker();
   startEvidenceWorker();
   startRetentionJob();
+  // expiry of judge assignments and restricted-document approvals (access checks also re-verify on every request)
+  const sweep = () => { void sweepAssignments().catch(() => 0); void sweepRestricted().catch(() => 0); };
+  sweep();
+  setInterval(sweep, 60_000).unref();
   if (process.env.NODE_ENV !== "test") void initialProbe();
 }
 

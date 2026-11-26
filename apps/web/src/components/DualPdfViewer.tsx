@@ -9,10 +9,12 @@ import { Spinner } from "./ui";
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
 export interface PaneHandle { goTo: (page: number) => void }
-interface PaneProps { docId: string; mime: string; label: string; scale: number; onScroll?: (ratio: number) => void; onPage?: (p: number) => void }
+export interface Highlight { page: number; quote: string; color?: string }
+interface PaneProps { docId: string; mime: string; label: string; scale: number; onScroll?: (ratio: number) => void; onPage?: (p: number) => void; highlights?: Highlight[]; initialPage?: number }
+const norm = (t: string) => t.toLowerCase().replace(/s+/g, " ").trim();
 
 /** One continuous-scroll document pane: every page is a canvas + selectable text layer, rendered lazily when visible. */
-const Pane = forwardRef<PaneHandle & { setRatio: (r: number) => void }, PaneProps>(function Pane({ docId, mime, label, scale, onScroll, onPage }, ref) {
+export const Pane = forwardRef<PaneHandle & { setRatio: (r: number) => void }, PaneProps>(function Pane({ docId, mime, label, scale, onScroll, onPage, highlights, initialPage }, ref) {
   const box = useRef<HTMLDivElement>(null);
   const [pdf, setPdf] = useState<pdfjs.PDFDocumentProxy | null>(null);
   const [img, setImg] = useState<string | null>(null);
@@ -21,6 +23,24 @@ const Pane = forwardRef<PaneHandle & { setRatio: (r: number) => void }, PaneProp
   const pageEls = useRef<(HTMLDivElement | null)[]>([]);
   const rendered = useRef<Map<number, number>>(new Map()); // page -> scale rendered at
   const programmatic = useRef(false);
+  const hlRef = useRef<Highlight[]>(highlights ?? []);
+  hlRef.current = highlights ?? [];
+
+  /** Marks text-layer spans whose text is part of a saved highlight on that page. */
+  function applyHighlights(n: number) {
+    const holder = pageEls.current[n - 1];
+    const spans = holder?.querySelectorAll<HTMLSpanElement>(".textLayer span");
+    if (!spans) return;
+    const quotes = hlRef.current.filter((h) => h.page === n).map((h) => ({ q: norm(h.quote), c: h.color ?? "gold" }));
+    spans.forEach((sp) => {
+      sp.classList.remove("nm-hl", "nm-hl-gold", "nm-hl-sage", "nm-hl-rose", "nm-hl-violet");
+      const t = norm(sp.textContent ?? "");
+      if (t.length < 3) return;
+      const hit = quotes.find((x) => x.q.includes(t));
+      if (hit) sp.classList.add("nm-hl", `nm-hl-${hit.c}`);
+    });
+  }
+  useEffect(() => { rendered.current.forEach((_, n) => applyHighlights(n)); }, [highlights]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     let url: string | null = null;
@@ -55,6 +75,7 @@ const Pane = forwardRef<PaneHandle & { setRatio: (r: number) => void }, PaneProp
     await page.render({ canvas, viewport: page.getViewport({ scale: scale * ratio }) }).promise.catch(() => undefined);
     try {
       await new pdfjs.TextLayer({ textContentSource: await page.getTextContent(), container: text, viewport: vp }).render();
+      applyHighlights(n);
     } catch { /* text layer is optional (scanned pages have none) */ }
   }
 
@@ -73,6 +94,7 @@ const Pane = forwardRef<PaneHandle & { setRatio: (r: number) => void }, PaneProp
         if (e.isIntersecting) void renderPage(Number((e.target as HTMLElement).dataset.page));
       }), { root: box.current, rootMargin: "600px 0px" });
       pageEls.current.forEach((el) => el && io!.observe(el));
+      if (initialPage && initialPage > 1) setTimeout(() => { const el = pageEls.current[initialPage - 1]; if (el && box.current) { programmatic.current = true; box.current.scrollTop = el.offsetTop - 8; } }, 50);
     })();
     return () => { alive = false; io?.disconnect(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps

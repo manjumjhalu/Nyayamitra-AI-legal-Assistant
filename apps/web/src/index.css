@@ -237,3 +237,10 @@ body::after {
 .textLayer .markedContent { display: contents; }
 .textLayer ::selection { background: rgb(212 183 124 / 0.45); }
 .textLayer .endOfContent { display: block; position: absolute; inset: 100% 0 0; z-index: 0; cursor: default; user-select: none; }
+
+/* judicial highlights on the pdf.js text layer */
+.textLayer span.nm-hl { border-radius: 2px; }
+.textLayer span.nm-hl-gold { background: rgb(212 183 124 / 0.38); }
+.textLayer span.nm-hl-sage { background: rgb(127 181 154 / 0.38); }
+.textLayer span.nm-hl-rose { background: rgb(210 122 108 / 0.38); }
+.textLayer span.nm-hl-violet { background: rgb(183 154 214 / 0.38); }

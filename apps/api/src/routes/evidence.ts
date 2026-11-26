@@ -13,8 +13,8 @@ import { z } from "zod";
 import type { AuthUser } from "../middleware/auth.js";
 import { HttpError, requireAuth, requirePerm } from "../middleware/auth.js";
 import { aiLimiter, asyncH, parse } from "../middleware/common.js";
-import { Case, ChainOfCustody, Doc, EVIDENCE_CATEGORIES, Evidence, EvidenceAccessLog, EvidenceVersion, Types, User, isValidId } from "../models/index.js";
-import { caseFilter, getCaseForUser } from "../services/access.js";
+import { Case, ChainOfCustody, Doc, EVIDENCE_CATEGORIES, RESTRICTED_CATEGORIES, Evidence, EvidenceAccessLog, EvidenceVersion, Types, User, isValidId } from "../models/index.js";
+import { assertRestrictedAccess, caseFilter, getCaseForUser, markLocked } from "../services/access.js";
 import { aiJson, aiMultipart } from "../services/aiClient.js";
 import { audit } from "../services/audit.js";
 import { appendCustody, checkVersion, loadVersion, logAccess, nextEvidenceId, sniffEvidence, storeVersion, verifyChain } from "../services/evidenceStore.js";
@@ -73,9 +73,11 @@ async function loop() {
 async function loadEvidence(user: AuthUser, id: string, write = false, select = "") {
   const f: any = isValidId(id) ? { _id: id } : /^EV-\d{4}-\d{6}$/.test(id) ? { evidenceId: id } : null;
   if (!f) throw new HttpError(400, "invalid evidence id");
-  const ev = await Evidence.findOne({ ...f, orgId: user.orgId }).select(select);
+  // judges are authorised per assigned case (any tenant); everyone else within their organisation
+  const ev = await Evidence.findOne({ ...f, ...(user.role === "judge" ? {} : { orgId: user.orgId }) }).select(select);
   if (!ev) throw new HttpError(404, "evidence not found"); // other orgs: indistinguishable from not existing
   await getCaseForUser(user, String(ev.caseId), write);
+  await assertRestrictedAccess(user, ev, "evidence");
   return ev;
 }
 const view = (e: any) => ({ ...e, id: String(e._id) });
@@ -89,7 +91,7 @@ r.get("/", requirePerm("evidence:read"), asyncH(async (req, res) => {
   const q = parse(z.object({ q: z.string().trim().max(200).optional(), caseId: objId.optional(), category: z.enum(EVIDENCE_CATEGORIES).optional(),
     from: z.coerce.date().optional(), to: z.coerce.date().optional(), status: z.string().max(20).optional(), limit: z.coerce.number().int().min(1).max(200).default(100) }), req.query);
   const u = req.user!;
-  const f: any = { orgId: u.orgId };
+  const f: any = u.role === "judge" ? {} : { orgId: u.orgId };
   if (q.caseId) { await getCaseForUser(u, q.caseId); f.caseId = q.caseId; } else f.caseId = { $in: await accessibleCaseIds(u) };
   if (q.category) f.category = q.category;
   if (q.status) f.status = q.status;
@@ -100,7 +102,7 @@ r.get("/", requirePerm("evidence:read"), asyncH(async (req, res) => {
   }
   const list = await Evidence.find(f).select("-analysis.dates -analysis.entities -analysis.transcript.segments").sort({ createdAt: -1 }).limit(q.limit).lean();
   const titles = new Map((await Case.find({ _id: { $in: list.map((e) => e.caseId) } }).select("title").lean()).map((c) => [String(c._id), c.title]));
-  res.json({ evidence: list.map((e) => ({ ...view(e), caseTitle: titles.get(String(e.caseId)) })), maxUploadMb: MAX_MB });
+  res.json({ evidence: (await markLocked(u, list as any[])).map((e) => ({ ...view(e), caseTitle: titles.get(String(e.caseId)) })), maxUploadMb: MAX_MB });
 }));
 
 r.post("/search/semantic", requirePerm("evidence:read"), aiLimiter, asyncH(async (req, res) => {
@@ -108,9 +110,16 @@ r.post("/search/semantic", requirePerm("evidence:read"), aiLimiter, asyncH(async
   const u = req.user!;
   const ids = b.caseId ? [String((await getCaseForUser(u, b.caseId))._id)] : (await accessibleCaseIds(u)).map(String);
   if (!ids.length) return res.json({ hits: [] });
-  const out = await aiJson<{ hits: any[] }>("/modules/evidence/search", { query: b.query, org_id: u.orgId, case_ids: ids, k: 30 });
-  const evs = await Evidence.find({ _id: { $in: out.hits.map((h) => h.evidence_id).filter(isValidId) }, orgId: u.orgId, caseId: { $in: ids } })
-    .select("evidenceId title category caseId mimeType createdAt").lean();
+  // the vector index is tenant-scoped: query each tenant that owns one of the permitted cases
+  const orgOf = new Map((await Case.find({ _id: { $in: ids } }).select("orgId").lean()).map((c) => [String(c._id), String(c.orgId)]));
+  const byOrg = new Map<string, string[]>();
+  for (const id of ids) { const o = orgOf.get(id)!; if (u.role === "judge" || o === u.orgId) byOrg.set(o, [...(byOrg.get(o) ?? []), id]); }
+  const out = { hits: [] as any[] };
+  for (const [org, cids] of byOrg) out.hits.push(...(await aiJson<{ hits: any[] }>("/modules/evidence/search", { query: b.query, org_id: org, case_ids: cids, k: 30 })).hits);
+  out.hits.sort((x, y) => y.score - x.score);
+  const evsAll = await Evidence.find({ _id: { $in: out.hits.map((h) => h.evidence_id).filter(isValidId) }, caseId: { $in: ids } })
+    .select("evidenceId title category caseId mimeType createdAt restrictedCategory uploadedBy").lean();
+  const evs = (await markLocked(u, evsAll as any[])).filter((e) => !e.locked); // locked restricted items never surface their text
   const byId = new Map(evs.map((e) => [String(e._id), e]));
   const seen = new Set<string>();
   const hits = out.hits.filter((h) => byId.has(h.evidence_id) && !seen.has(h.evidence_id) && seen.add(h.evidence_id))
@@ -126,6 +135,7 @@ r.post("/", requirePerm("evidence:write"), upload.array("files", 10), asyncH(asy
   const m = parse(z.object({
     caseId: objId, category: z.enum(EVIDENCE_CATEGORIES).optional(), title: z.string().trim().max(300).optional(),
     description: z.string().max(4000).optional(), sourceInfo: z.string().max(1000).optional(), tags: z.string().max(400).optional(),
+    restrictedCategory: z.enum(RESTRICTED_CATEGORIES).optional(),
     describe: bool.default(true), transcribe: bool.default(true), analyzeFrames: bool.default(false), ocrLang: z.enum(["auto", "en", "kn"]).default("auto"),
     analyze: bool.default(true),
   }), req.body);
@@ -143,6 +153,7 @@ r.post("/", requirePerm("evidence:write"), upload.array("files", 10), asyncH(asy
       const evidenceId = await nextEvidenceId();
       const ev = await Evidence.create({
         _id, evidenceId, orgId: u.orgId, caseId: c._id, uploadedBy: u.id, custodianId: u.id, category: (m.category ?? spec.category) as (typeof EVIDENCE_CATEGORIES)[number],
+        restrictedCategory: m.restrictedCategory,
         title: (files.length === 1 && m.title) ? m.title : f.originalname.replace(/\.[^.]+$/, "").slice(0, 300), description: m.description, sourceInfo: m.sourceInfo,
         originalName: f.originalname.slice(0, 300), mimeType: spec.mime, format: spec.ext.slice(1).toUpperCase(), sizeBytes: f.size, sha256: hash,
         tags: (m.tags ?? "").split(",").map((t) => t.trim()).filter(Boolean).slice(0, 20),
@@ -169,7 +180,7 @@ r.get("/graph", requirePerm("evidence:read"), asyncH(async (req, res) => {
   const c = await getCaseForUser(req.user!, caseId);
   const [docs, evs] = await Promise.all([
     Doc.find({ caseId: c._id, deletedAt: null }).select("title docType createdAt").lean(),
-    Evidence.find({ caseId: c._id, orgId: req.user!.orgId }).select("evidenceId title category links").lean(),
+    Evidence.find({ caseId: c._id, orgId: c.orgId }).select("evidenceId title category links restrictedCategory").lean(),
   ]);
   res.json({
     case: { id: String(c._id), title: c.title },
@@ -241,10 +252,11 @@ r.get("/:id/access-logs", requirePerm("evidence:read"), asyncH(async (req, res) 
 
 r.get("/:id/related-documents", requirePerm("evidence:read"), aiLimiter, asyncH(async (req, res) => {
   const ev = await loadEvidence(req.user!, String(req.params.id), false, "+extractedText");
-  const docs = await Doc.find({ caseId: ev.caseId, orgId: req.user!.orgId, deletedAt: null, status: "processed" }).select("title docType").lean();
+  const docs = (await Doc.find({ caseId: ev.caseId, orgId: ev.orgId, deletedAt: null, status: "processed" }).select("title docType restrictedCategory ownerId caseId").lean() as any[]);
+  const permitted = (await markLocked(req.user!, docs)).filter((d) => !d.locked);
   const text = [ev.extractedText ?? "", (ev.analysis as any)?.description?.text ?? "", ...((ev.analysis as any)?.frames ?? []).map((f: any) => f.description ?? "")].join("\n").trim();
   if (!text) return res.json({ suggestions: [], note: "This evidence has no extracted text or description to compare with case documents yet." });
-  const out = await aiJson<{ documents: any[] }>("/modules/evidence/related", { text, org_id: req.user!.orgId, doc_ids: docs.map((d) => String(d._id)) });
+  const out = await aiJson<{ documents: any[] }>("/modules/evidence/related", { text, org_id: String(ev.orgId), doc_ids: permitted.map((d) => String(d._id)) });
   const byId = new Map(docs.map((d) => [String(d._id), d]));
   res.json({ suggestions: out.documents.map((x) => ({ ...x, title: byId.get(x.document_id)?.title, docType: byId.get(x.document_id)?.docType })),
     note: "Suggestions are ranked by InLegal-SBERT similarity. Confirm a link only after checking the document." });
@@ -254,7 +266,10 @@ r.get("/:id/related-documents", requirePerm("evidence:read"), aiLimiter, asyncH(
 r.patch("/:id", requirePerm("evidence:write"), asyncH(async (req, res) => {
   const ev = await loadEvidence(req.user!, String(req.params.id), true);
   const b = parse(z.object({ title: z.string().trim().min(1).max(300).optional(), description: z.string().max(4000).optional(), sourceInfo: z.string().max(1000).optional(),
-    category: z.enum(EVIDENCE_CATEGORIES).optional(), tags: z.array(z.string().trim().max(40)).max(20).optional() }), req.body);
+    category: z.enum(EVIDENCE_CATEGORIES).optional(), tags: z.array(z.string().trim().max(40)).max(20).optional(),
+    restrictedCategory: z.enum(RESTRICTED_CATEGORIES).nullable().optional() }), req.body);
+  if (b.restrictedCategory !== undefined && String(ev.uploadedBy) !== req.user!.id && req.user!.role !== "admin")
+    throw new HttpError(403, "only the uploader or an administrator can change the restricted category");
   const changes: Record<string, { from: unknown; to: unknown }> = {};
   for (const [k, v] of Object.entries(b)) { const old = (ev as any)[k]; if (JSON.stringify(old) !== JSON.stringify(v)) changes[k] = { from: Array.isArray(old) ? [...old] : old ?? null, to: v }; }
   if (!Object.keys(changes).length) return res.json({ evidence: view(ev.toObject()), changed: [] });

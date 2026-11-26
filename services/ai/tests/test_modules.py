@@ -90,3 +90,26 @@ def test_report_pdf_and_docx():
     with zipfile.ZipFile(io.BytesIO(docx)) as z:
         assert "word/document.xml" in z.namelist()
         assert "NyāyaMitra test" in z.read("word/document.xml").decode("utf-8")
+
+
+def test_judicial_grounding_and_allegation_relabelling():
+    from app.modules import judicial
+    smap = {"S1": {"tag": "S1", "document_id": "d1", "title": "FIR", "doc_type": "fir", "page_start": 1, "page_end": 1,
+                   "text": "SYNTHETIC. The accused Suresh attacked the deceased with an iron rod near the bus stand. FIR registered on 14/08/2024."},
+            "S2": {"tag": "S2", "document_id": "d2", "title": "Order", "doc_type": "order", "page_start": 2, "page_end": 2,
+                   "text": "The court granted interim bail to the applicant on 20/09/2024."}}
+    # a "fact" sourced only from an FIR is an allegation
+    x = judicial._ground_item({"text": "The accused Suresh attacked the deceased with an iron rod", "kind": "record_fact", "sources": ["S1"]}, smap)
+    assert x["kind"] == "allegation" and x["support"] == "verified" and x["note"]
+    # procedural record from the FIR stays a record fact
+    y = judicial._ground_item({"text": "FIR registered on 14/08/2024", "kind": "record_fact", "sources": ["S1"]}, smap)
+    assert y["kind"] == "record_fact"
+    # court record
+    z = judicial._ground_item({"text": "The court granted interim bail to the applicant", "kind": "court_finding", "sources": ["S2"]}, smap)
+    assert z["support"] == "verified" and z["sources"][0]["page_start"] == 2
+    # invented statement / unknown source tags are marked unsupported, not hidden
+    u = judicial._ground_item({"text": "The accused confessed before the magistrate", "kind": "record_fact", "sources": ["S9"]}, smap)
+    assert u["support"] == "unsupported" and u["sources"] == []
+    # framed as allegation
+    w = judicial._ground_item({"text": "It is alleged that interim bail was granted", "kind": "record_fact", "sources": ["S2"]}, smap)
+    assert w["kind"] == "allegation"

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { BadgeCheck, CalendarClock, Fingerprint, GitCompare, Activity, ArrowRightLeft, BarChart3, BookOpenText, Briefcase, Globe, Lightbulb, Network, Search, FileStack, Gauge, LogOut, Menu, MessagesSquare, Settings2, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
+import { Brain, CalendarDays, FileText, Gavel, KeyRound, LayoutDashboard, NotebookPen, Scale, UsersRound, BadgeCheck, CalendarClock, Fingerprint, GitCompare, Activity, ArrowRightLeft, BarChart3, BookOpenText, Briefcase, Globe, Lightbulb, Network, Search, FileStack, Gauge, LogOut, Menu, MessagesSquare, Settings2, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
 import { useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../lib/auth";
@@ -7,7 +7,7 @@ import { cx } from "../lib/format";
 import { usePrefs } from "../lib/prefs";
 import { Logo } from "./ui";
 
-type NavItem = { to: string; label: string; icon: typeof Gauge; end?: boolean; adminOnly?: boolean; children?: { to: string; label: string; icon: typeof Gauge }[] };
+type NavItem = { to: string; label: string; icon: typeof Gauge; end?: boolean; adminOnly?: boolean; roles?: string[]; children?: { to: string; label: string; icon: typeof Gauge }[] };
 const NAV: NavItem[] = [
   { to: "/app", label: "Dashboard", icon: Gauge, end: true },
   { to: "/app/cases", label: "Cases", icon: Briefcase },
@@ -26,7 +26,24 @@ const NAV: NavItem[] = [
   { to: "/app/document-comparison", label: "Document Comparison", icon: GitCompare },
   { to: "/app/citation-verification", label: "Citation Verification", icon: BadgeCheck },
   { to: "/app/evidence-management", label: "Evidence Management", icon: Fingerprint },
+  { to: "/app/restricted-access", label: "Restricted access", icon: KeyRound, roles: ["advocate", "admin"] },
+  { to: "/app/judge-assignments", label: "Judge assignments", icon: UsersRound, adminOnly: true },
   { to: "/app/status", label: "AI Model Status", icon: Activity, adminOnly: true },
+];
+/** Judges get a dedicated workspace; access is limited to their assigned cases by the API. */
+const JUDGE_NAV: NavItem[] = [
+  { to: "/app/judge/dashboard", label: "Judicial dashboard", icon: LayoutDashboard },
+  { to: "/app/judge/assigned-cases", label: "Assigned cases", icon: Briefcase },
+  { to: "/app/judge/case-intelligence", label: "Case intelligence", icon: Brain },
+  { to: "/app/judge/document-review", label: "Document review", icon: FileText },
+  { to: "/app/judge/evidence-review", label: "Evidence review", icon: Fingerprint },
+  { to: "/app/judge/legal-research", label: "Legal research", icon: BookOpenText },
+  { to: "/app/judge/citation-verification", label: "Citation verification", icon: BadgeCheck },
+  { to: "/app/judge/argument-analysis", label: "Argument analysis", icon: Scale },
+  { to: "/app/judge/hearings", label: "Hearings", icon: CalendarDays },
+  { to: "/app/judge/drafting", label: "Orders & judgments", icon: Gavel },
+  { to: "/app/judge/knowledge-graph", label: "Knowledge graph", icon: Network },
+  { to: "/app/judge/research-notes", label: "Research notes", icon: NotebookPen },
 ];
 
 export default function AppShell() {
@@ -38,7 +55,8 @@ export default function AppShell() {
 
   const nav = (
     <nav className="scroll-thin -mr-2 flex flex-1 flex-col gap-1 overflow-y-auto pr-2">
-      {NAV.filter((n) => !n.adminOnly || user?.role === "admin").map(({ to, label, icon: Icon, end, children }) => children ? (
+      {user?.role === "judge" && <div className="eyebrow mb-1 px-3">Judge workspace</div>}
+      {(user?.role === "judge" ? JUDGE_NAV : NAV).filter((n) => (!n.adminOnly || user?.role === "admin") && (!n.roles || n.roles.includes(user?.role ?? ""))).map(({ to, label, icon: Icon, end, children }) => children ? (
         <div key={to}>
           <div className={cx("flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm", loc.pathname.startsWith(to) ? "text-gold-soft" : "text-mist")}>
             <Icon className="h-[18px] w-[18px]" strokeWidth={1.6} />

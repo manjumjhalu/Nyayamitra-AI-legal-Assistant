@@ -3,7 +3,7 @@ import { z } from "zod";
 import { HttpError, requireAuth, requirePerm } from "../middleware/auth.js";
 import { asyncH, parse } from "../middleware/common.js";
 import { Case, Conversation, Doc, User, isValidId } from "../models/index.js";
-import { caseFilter, getCaseForUser } from "../services/access.js";
+import { caseFilter, getCaseForUser, markLocked } from "../services/access.js";
 import { audit } from "../services/audit.js";
 
 const r = Router();
@@ -51,7 +51,7 @@ r.get("/:id", requirePerm("case:read"), asyncH(async (req, res) => {
   const c = await getCaseForUser(req.user!, String(req.params.id));
   const docs = await Doc.find({ caseId: c._id, deletedAt: null }).select("-pages -processingLogs").sort({ createdAt: -1 }).lean();
   const conversations = await Conversation.find({ caseId: c._id, userId: req.user!.id }).sort({ updatedAt: -1 }).limit(20).lean();
-  res.json({ case: { ...c.toObject(), id: String(c._id) }, documents: docs.map((d) => ({ ...d, id: String(d._id) })), conversations });
+  res.json({ case: { ...c.toObject(), id: String(c._id) }, documents: (await markLocked(req.user!, docs as any[])).map((d) => ({ ...d, id: String(d._id) })), conversations });
 }));
 
 r.patch("/:id", requirePerm("case:write"), asyncH(async (req, res) => {

@@ -4,10 +4,10 @@ import { useMemo, useState } from "react";
 import * as THREE from "three";
 import { usePrefs } from "../lib/prefs";
 
-export interface GNode { id: string; type: "document" | "statute" | "precedent" | "court"; label: string; repo?: string; weight?: number }
+export interface GNode { id: string; type: "document" | "statute" | "precedent" | "court" | "case" | "party" | "advocate" | "judge" | "provision" | "evidence" | "issue"; label: string; repo?: string; weight?: number }
 export interface GLink { source: string; target: string; kind: string }
 
-const COLORS: Record<GNode["type"], string> = { document: "#f3eee3", statute: "#d4b77c", precedent: "#8fb8a8", court: "#b79ad6" };
+const COLORS: Record<GNode["type"], string> = { document: "#f3eee3", statute: "#d4b77c", precedent: "#8fb8a8", court: "#b79ad6", case: "#e9d6ab", party: "#d9a35a", advocate: "#c98f6b", judge: "#b79ad6", provision: "#d4b77c", evidence: "#d27a6c", issue: "#7fb59a" };
 
 /** Small deterministic 3D force layout (no external lib): repulsion + springs + centering. */
 function layout(nodes: GNode[], links: GLink[]) {
@@ -65,17 +65,17 @@ function GraphScene({ nodes, links, onSelect, selected }: { nodes: GNode[]; link
         <lineBasicMaterial color="#c9a96e" transparent opacity={0.22} />
       </lineSegments>
       {nodes.map((n, i) => {
-        const r = n.type === "document" ? 0.24 : 0.12 + Math.min(0.22, (n.weight ?? 1) * 0.05);
+        const r = n.type === "document" || n.type === "case" ? 0.24 : 0.12 + Math.min(0.22, (n.weight ?? 1) * 0.05);
         const active = hover === i || selected?.id === n.id;
         return (
           <group key={n.id} position={P[i]}>
             <mesh onPointerOver={(e) => { e.stopPropagation(); setHover(i); document.body.style.cursor = "pointer"; }}
               onPointerOut={() => { setHover(null); document.body.style.cursor = ""; }}
               onClick={(e) => { e.stopPropagation(); onSelect(n); }}>
-              {n.type === "statute" ? <octahedronGeometry args={[r * 1.3, 0]} /> : <sphereGeometry args={[r, 24, 24]} />}
+              {n.type === "statute" || n.type === "provision" ? <octahedronGeometry args={[r * 1.3, 0]} /> : <sphereGeometry args={[r, 24, 24]} />}
               <meshStandardMaterial color={COLORS[n.type]} emissive={COLORS[n.type]} emissiveIntensity={active ? 0.9 : 0.25} metalness={0.5} roughness={0.35} />
             </mesh>
-            {(active || n.type === "document" || (n.weight ?? 0) >= 2) && (
+            {(active || n.type === "document" || n.type === "case" || (n.weight ?? 0) >= 2) && (
               <Html distanceFactor={9} position={[0, r + 0.18, 0]} center style={{ pointerEvents: "none" }}>
                 <div style={{ font: "500 11px Manrope", color: "#f3eee3", background: "rgba(12,12,14,.85)", border: "1px solid rgba(212,183,124,.3)", padding: "3px 8px", borderRadius: 6, whiteSpace: "nowrap", maxWidth: 260, overflow: "hidden", textOverflow: "ellipsis" }}>
                   {n.type === "document" && !active ? n.label.replace(/ on \d{1,2} \w+, \d{4}$/, "").slice(0, 34) : n.label}

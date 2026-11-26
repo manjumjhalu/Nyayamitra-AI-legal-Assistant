@@ -58,6 +58,17 @@ Model evaluation for reviews: double-click **`RUN_EVALUATION.bat`** (QUICK or FU
 | **Citation Verification** `/app/citation-verification` | Extracts cited cases and statutes from a judgment, verifies each against the public repository and Indian Kanoon (paid calls need confirmation), treatment from the citing sentence, cited-by lists, 3D citation graph, report | Rules, InLegal-SBERT (similar judgments), Indian Kanoon API |
 | **Evidence Management** `/app/evidence-management` | Multi-file upload (PDF, images, audio, video), SHA-256, encrypted versioned storage (no deletion or silent replacement), access log, hash-chained chain of custody, integrity checks, transfers, links to case documents with a relationship map, ID/category/date/semantic search | PaddleOCR, Qwen vision, faster-whisper large-v3 (local), ffprobe/ffmpeg, OpenNyAI NER, ChromaDB |
 
+### Judge Workspace
+
+Judges get a dedicated workspace (`/app/judge/*`: dashboard, assigned cases, AI case intelligence, document review with
+private annotations, evidence review, legal research, citation verification, argument analysis, hearings, order/judgment
+drafting, knowledge graph, private research notes). A judge sees only cases an administrator assigns under
+**Judge assignments**; restricted documents (FIR, investigation records, charge sheet, witness statements, crime-scene
+photographs, forensic reports) need an assignment that authorises them, or — for advocates — an approved request under
+**Restricted access**. AI never decides issues and drafts are never signed or issued by the system. Create a local judge
+login with `npm --prefix apps/api run seed:judge`. Details: [JUDGE_WORKSPACE_README.md](JUDGE_WORKSPACE_README.md),
+API: [docs/API_JUDGE.md](docs/API_JUDGE.md).
+
 API reference: [docs/API_MODULES.md](docs/API_MODULES.md) (also at `/api/docs/modules`). Implementation and test status: [MODULE_IMPLEMENTATION_REPORT.md](MODULE_IMPLEMENTATION_REPORT.md).
 Evidence tools record integrity and handling; they do not authenticate evidence or establish admissibility.
 

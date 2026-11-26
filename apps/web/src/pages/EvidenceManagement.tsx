@@ -1,11 +1,11 @@
-import { AlertTriangle, ArrowRightLeft, Download, FileUp, Fingerprint, Link2, Network, RefreshCw, Search, ShieldCheck, Sparkles, Upload, X } from "lucide-react";
+import { Lock, AlertTriangle, ArrowRightLeft, Download, FileUp, Fingerprint, Link2, Network, RefreshCw, Search, ShieldCheck, Sparkles, Upload, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Empty, ErrorNote, Modal, Panel, Spinner, StatusPill, Tabs } from "../components/ui";
 import { api, apiBlob, upload } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { cx, DOC_TYPE_LABEL, fmtDateTime } from "../lib/format";
-import { download, fmtSize, useCases } from "../lib/modules";
+import { download, fmtSize, RESTRICTED, useCases } from "../lib/modules";
 
 const CATS = ["documentary", "digital", "photographic", "audio", "video", "supporting"];
 const CAT_COLOR: Record<string, string> = { documentary: "#e9d6ab", digital: "#b79ad6", photographic: "#8fb8a8", audio: "#d9a35a", video: "#d27a6c", supporting: "#a39d91" };
@@ -89,7 +89,7 @@ export default function EvidenceManagement() {
                   <button onClick={() => setParams({ id: e.id })} className={cx("flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-white/[0.03]", selected === e.id && "bg-gold/[0.06]")}>
                     <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: CAT_COLOR[e.category] }} />
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2"><span className="font-mono text-xs text-gold">{e.evidenceId}</span><span className="chip capitalize">{e.category}</span><StatusPill status={statusMap(e.status)} /></div>
+                      <div className="flex flex-wrap items-center gap-2"><span className="font-mono text-xs text-gold">{e.evidenceId}</span><span className="chip capitalize">{e.category}</span><StatusPill status={statusMap(e.status)} />{e.locked ? <span className="chip border-alarm/40 text-alarm"><Lock className="h-3 w-3" /> restricted</span> : e.restrictedCategory && <span className="chip border-caution/40 text-caution">{RESTRICTED[e.restrictedCategory]}</span>}</div>
                       <div className="mt-0.5 truncate text-ivory">{e.title}</div>
                       <div className="text-xs text-mist">{e.format} · {fmtSize(e.sizeBytes)} · {fmtDateTime(e.createdAt)} · {e.caseTitle}</div>
                     </div>
@@ -117,7 +117,7 @@ function UploadForm({ cases, defaultCase, onDone }: { cases: any[]; defaultCase:
   const input = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [drag, setDrag] = useState(false);
-  const [m, setM] = useState({ caseId: defaultCase, category: "", description: "", sourceInfo: "", tags: "", describe: true, transcribe: true, analyzeFrames: false, ocrLang: "auto" });
+  const [m, setM] = useState({ caseId: defaultCase, category: "", restrictedCategory: "", description: "", sourceInfo: "", tags: "", describe: true, transcribe: true, analyzeFrames: false, ocrLang: "auto" });
   const [authorised, setAuthorised] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [result, setResult] = useState<any>(null);
@@ -140,6 +140,7 @@ function UploadForm({ cases, defaultCase, onDone }: { cases: any[]; defaultCase:
       <div className="grid gap-3 sm:grid-cols-2">
         <div><label className="label">Case *</label><select className="field" value={m.caseId} onChange={(e) => setM({ ...m, caseId: e.target.value })}><option value="">Choose…</option>{cases.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}</select></div>
         <div><label className="label">Category</label><select className="field capitalize" value={m.category} onChange={(e) => setM({ ...m, category: e.target.value })}><option value="">Detect from file type</option>{CATS.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
+        <div className="sm:col-span-2"><label className="label">Restricted category (requires approval for other users)</label><select className="field" value={m.restrictedCategory} onChange={(e) => setM({ ...m, restrictedCategory: e.target.value })}><option value="">Not restricted</option>{Object.entries(RESTRICTED).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
         <div className="sm:col-span-2"><label className="label">Description</label><textarea className="field min-h-16" value={m.description} onChange={(e) => setM({ ...m, description: e.target.value })} /></div>
         <div><label className="label">Source information</label><input className="field" value={m.sourceInfo} onChange={(e) => setM({ ...m, sourceInfo: e.target.value })} placeholder="Produced by complainant on 12/03/2026" /></div>
         <div><label className="label">Tags (comma-separated)</label><input className="field" value={m.tags} onChange={(e) => setM({ ...m, tags: e.target.value })} /></div>
@@ -252,6 +253,7 @@ function Overview({ d, canWrite, reload }: { d: any; canWrite: boolean; reload: 
           {row("Evidence ID", <span className="font-mono">{e.evidenceId}</span>)}
           {row("Case", <Link className="text-gold-soft hover:underline" to={`/app/cases/${e.caseId}`}>{e.caseTitle}</Link>)}
           {row("Category", <span className="capitalize">{e.category}</span>)}
+          {row("Restricted category", e.restrictedCategory ? RESTRICTED[e.restrictedCategory] : "not restricted")}
           {row("Original filename", e.originalName)}
           {row("Format", `${e.format} · ${e.mimeType} · ${fmtSize(e.sizeBytes)}`)}
           {row("Uploaded", `${fmtDateTime(e.createdAt)} by ${e.uploader?.name ?? "—"}`)}

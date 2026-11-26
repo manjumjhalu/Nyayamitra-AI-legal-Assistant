@@ -4,8 +4,8 @@ import { z } from "zod";
 import { config } from "../config.js";
 import { HttpError, requireAuth, requirePerm } from "../middleware/auth.js";
 import { aiLimiter, asyncH, parse } from "../middleware/common.js";
-import { Case, Citation, Doc, LegalEntity } from "../models/index.js";
-import { caseFilter, getCaseForUser, getDocForUser } from "../services/access.js";
+import { Case, Citation, Doc, LegalEntity, RESTRICTED_CATEGORIES, RestrictedAuditLog } from "../models/index.js";
+import { caseFilter, getCaseForUser, getDocForUser, markLocked } from "../services/access.js";
 import { aiJson } from "../services/aiClient.js";
 import { audit } from "../services/audit.js";
 import { kick } from "../services/ingestWorker.js";
@@ -54,7 +54,9 @@ r.get("/", asyncH(async (req, res) => {
   if (q.repo === "public") f = { repo: "public", deletedAt: null, ...(u.role === "admin" ? {} : { approval: "approved" }) };
   else {
     f = { repo: "private", orgId: u.orgId, deletedAt: null };
+    if (u.role === "judge") delete f.orgId; // judges: limited to assigned cases below (any tenant)
     if (q.caseId) { await getCaseForUser(u, q.caseId); f.caseId = q.caseId; }
+    else if (u.role === "judge") f.caseId = { $in: (await Case.find(caseFilter(u)).select("_id").lean()).map((c) => c._id) };
     else if (u.role === "advocate") {
       const ids = (await Case.find(caseFilter(u)).select("_id").lean()).map((c) => c._id);
       f.$or = [{ ownerId: u.id }, { caseId: { $in: ids } }];
@@ -63,7 +65,7 @@ r.get("/", asyncH(async (req, res) => {
   if (q.status) f.status = q.status;
   if (q.docType) f.docType = q.docType;
   const docs = await Doc.find(f).select(listView).sort({ createdAt: -1 }).limit(q.limit).lean();
-  res.json({ documents: docs.map((d) => ({ ...d, id: String(d._id) })) });
+  res.json({ documents: (await markLocked(u, docs as any[])).map((d) => ({ ...d, id: String(d._id) })) });
 }));
 
 r.get("/:id", asyncH(async (req, res) => {
@@ -129,6 +131,18 @@ r.post("/:id/similar", aiLimiter, asyncH(async (req, res) => {
     top_k: body.topK,
   });
   res.json(out);
+}));
+
+/** Restricted category (FIR, investigation records, charge sheet, witness statements, crime-scene photos, forensic reports). Uploader or admin only. */
+r.patch("/:id/restricted", asyncH(async (req, res) => {
+  const { category } = parse(z.object({ category: z.enum(RESTRICTED_CATEGORIES).nullable() }), req.body);
+  const d = await getDocForUser(req.user!, String(req.params.id));
+  if (d.repo !== "private") throw new HttpError(400, "only case documents can be restricted");
+  if (String(d.ownerId) !== req.user!.id && req.user!.role !== "admin") throw new HttpError(403, "only the uploader or an administrator can change the restricted category");
+  await Doc.updateOne({ _id: d._id }, { $set: { restrictedCategory: category ?? null } });
+  await RestrictedAuditLog.create({ userId: req.user!.id, role: req.user!.role, action: "category.set", caseId: d.caseId, category: category ?? "none", resourceType: "document", resourceId: String(d._id) });
+  await audit(req, { action: "document.restricted_category", resourceType: "document", resourceId: String(d._id), meta: { category } });
+  res.json({ ok: true, restrictedCategory: category });
 }));
 
 r.post("/:id/reprocess", asyncH(async (req, res) => {

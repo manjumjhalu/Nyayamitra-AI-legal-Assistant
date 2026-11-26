@@ -20,6 +20,9 @@ import timelineRoutes from "./routes/timeline.js";
 import comparisonRoutes from "./routes/comparisons.js";
 import citationRoutes from "./routes/citations.js";
 import evidenceRoutes from "./routes/evidence.js";
+import judgeRoutes from "./routes/judge.js";
+import judgeAdminRoutes from "./routes/judgeAdmin.js";
+import restrictedRoutes from "./routes/restricted.js";
 import { caseFilter } from "./services/access.js";
 import { aiJson } from "./services/aiClient.js";
 
@@ -60,6 +63,7 @@ export function createApp() {
   app.use("/api/documents", docRoutes);
   app.use("/api/chat", chatRoutes);
   app.use("/api/research", researchRoutes);
+  app.use("/api/admin/judges", judgeAdminRoutes); // before the generic admin router
   app.use("/api/admin", adminRoutes);
   app.use("/api/ikanoon", ikanoonRoutes);
   app.use("/api/system", systemRoutes);
@@ -67,7 +71,10 @@ export function createApp() {
   app.use("/api/comparisons", comparisonRoutes);
   app.use("/api/citations", citationRoutes);
   app.use("/api/evidence", evidenceRoutes);
+  app.use("/api/judge", judgeRoutes);
+  app.use("/api/restricted-access", restrictedRoutes);
   app.get("/api/docs/modules", (_req, res) => res.sendFile(path.join(ROOT_DIR, "docs", "API_MODULES.md")));
+  app.get("/api/docs/judge", (_req, res) => res.sendFile(path.join(ROOT_DIR, "docs", "API_JUDGE.md")));
 
   /** Advocate dashboard aggregate (everything scoped to what the user may see). */
   app.get("/api/dashboard", requireAuth, asyncH(async (req, res) => {
@@ -76,13 +83,14 @@ export function createApp() {
     const caseIds = (await Case.find(cf).select("_id").lean()).map((c) => c._id);
     const docFilter: any = { repo: "private", orgId: u.orgId, deletedAt: null, $or: [{ ownerId: u.id }, { caseId: { $in: caseIds } }] };
     if (u.role !== "advocate") delete docFilter.$or;
+    if (u.role === "judge") { delete docFilter.orgId; docFilter.caseId = { $in: caseIds }; } // judges: assigned cases only, any tenant
     const since = new Date(Date.now() - 14 * 86400_000);
     const [activeCases, recentCases, recentDocs, docStatus, docTypes, convCount, aiActivity, upcoming] = await Promise.all([
       Case.countDocuments({ ...cf, status: "active" }),
       Case.find(cf).sort({ updatedAt: -1 }).limit(6).lean(),
       Doc.find(docFilter).select("title status docType pageCount caseId createdAt processingLogs language").sort({ createdAt: -1 }).limit(8).lean(),
-      Doc.aggregate([{ $match: { ...docFilter, orgId: new Types.ObjectId(u.orgId), ...(docFilter.$or ? { $or: [{ ownerId: new Types.ObjectId(u.id) }, { caseId: { $in: caseIds } }] } : {}) } }, { $group: { _id: "$status", n: { $sum: 1 } } }]),
-      Doc.aggregate([{ $match: { orgId: new Types.ObjectId(u.orgId), status: "processed", deletedAt: null } }, { $group: { _id: "$docType", n: { $sum: 1 } } }]),
+      Doc.aggregate([{ $match: { ...docFilter, ...(u.role === "judge" ? {} : { orgId: new Types.ObjectId(u.orgId) }), ...(docFilter.$or ? { $or: [{ ownerId: new Types.ObjectId(u.id) }, { caseId: { $in: caseIds } }] } : {}) } }, { $group: { _id: "$status", n: { $sum: 1 } } }]),
+      Doc.aggregate([{ $match: { ...(u.role === "judge" ? { caseId: { $in: caseIds } } : { orgId: new Types.ObjectId(u.orgId) }), status: "processed", deletedAt: null } }, { $group: { _id: "$docType", n: { $sum: 1 } } }]),
       Conversation.countDocuments({ userId: u.id }),
       AuditLog.aggregate([{ $match: { userId: new Types.ObjectId(u.id), at: { $gte: since }, action: { $regex: "^(ai\\.|research\\.|document\\.upload)" } } },
         { $group: { _id: { d: { $dateToString: { format: "%Y-%m-%d", date: "$at" } }, a: "$action" }, n: { $sum: 1 } } }, { $sort: { "_id.d": 1 } }]),
