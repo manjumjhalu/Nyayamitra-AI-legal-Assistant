@@ -113,3 +113,28 @@ def test_judicial_grounding_and_allegation_relabelling():
     # framed as allegation
     w = judicial._ground_item({"text": "It is alleged that interim bail was granted", "kind": "record_fact", "sources": ["S2"]}, smap)
     assert w["kind"] == "allegation"
+
+
+def test_anonymize_structured_and_custom_terms_with_consistent_placeholders():
+    from app.modules import anonymize
+    pages = [{"page": 1, "text": "SYNTHETIC. Complainant Ramesh Kumar, phone 9876543210, email ramesh.k@example.com, residing at No. 12, 4th Cross, Gandhi Nagar, Bengaluru 560009. Ramesh Kumar called again."},
+             {"page": 2, "text": "Witness Suresh saw it. Contact 9876543210. The shop was Sri Balaji Stores."}]
+    out = asyncio.run(anonymize.anonymize(pages, custom_terms=["Sri Balaji Stores", "Ramesh Kumar"], use_ner=False))
+    t1, t2 = out["pages"][0]["text"], out["pages"][1]["text"]
+    assert "9876543210" not in t1 + t2 and "[PHONE_REDACTED]" in t1 and "[PHONE_REDACTED]" in t2
+    assert "ramesh.k@example.com" not in t1 and "[EMAIL_REDACTED]" in t1
+    assert "560009" not in t1 and "[ADDRESS_1]" in t1
+    assert t1.count("[CONFIDENTIAL_1]") == 2  # same value -> same placeholder
+    assert "[CONFIDENTIAL_2]" in t2 and "Balaji" not in t2
+    assert out["residual_identifiers"] == []
+    # reviewer keeps a value: it is no longer masked
+    kept = asyncio.run(anonymize.anonymize(pages, custom_terms=["Sri Balaji Stores"], keep_values=["Sri Balaji Stores"], use_ner=False))
+    assert "Sri Balaji Stores" in kept["pages"][1]["text"]
+    assert pages[0]["text"].startswith("SYNTHETIC. Complainant Ramesh Kumar")  # input untouched
+
+
+def test_language_detection():
+    from app.modules import multilingual
+    assert multilingual.detect("ನಿರೀಕ್ಷಣಾ ಜಾಮೀನು ಸೆಕ್ಷನ್ 438")["language"] == "kn"
+    assert multilingual.detect("अग्रिम जमानत धारा 438")["language"] == "hi"
+    assert multilingual.detect("anticipatory bail section 438")["language"] == "en"

@@ -1,19 +1,214 @@
 {
-  "name": "retrieval_ground_truth",
-  "provenance": "Queries written by the project developer; each relevant document is a REAL Supreme Court judgment imported into the public knowledge base from Indian Kanoon, identified by its source URL. Relevance was judged from the judgments' actual subject matter. Used for (a) production knowledge-base retrieval Precision@K / Recall@K / MRR (document level) and (b) RAG citation correctness. A query with an empty list has no answer in the knowledge base (tests abstention).",
-  "items": [
-    {"id": "r1", "query": "guidelines to prevent unnecessary arrest in Section 498A IPC cases and compliance with Section 41 and 41A CrPC",
-     "relevant_urls": ["https://indiankanoon.org/doc/2982624/"], "case": "Arnesh Kumar v. State of Bihar (2014)"},
-    {"id": "r2", "query": "why Section 66A of the Information Technology Act was held unconstitutional for vagueness and chilling effect on free speech",
-     "relevant_urls": ["https://indiankanoon.org/doc/110813550/"], "case": "Shreya Singhal v. Union of India (2015)"},
-    {"id": "r3", "query": "daughter's right as coparcener in Hindu joint family property after the 2005 amendment to Section 6 of the Hindu Succession Act",
-     "relevant_urls": ["https://indiankanoon.org/doc/67965481/"], "case": "Vineeta Sharma v. Rakesh Sharma (2020)"},
-    {"id": "r4", "query": "whether anticipatory bail under Section 438 must be limited to a fixed period or can continue till the end of trial",
-     "relevant_urls": ["https://indiankanoon.org/doc/123660783/"], "case": "Sushila Aggarwal v. State (NCT of Delhi) (2020)"},
-    {"id": "r5", "query": "categorisation of offences into categories A B C D for grant of bail and timelines for deciding bail applications",
-     "relevant_urls": ["https://indiankanoon.org/doc/7148380/"], "case": "Satender Kumar Antil v. CBI (2022)"},
-    {"id": "r6", "query": "Ayodhya Ram Janmabhoomi Babri Masjid title suit decision",
-     "relevant_urls": [], "case": "not in the knowledge base (abstention test)"}
-  ],
-  "quick_ids": ["r1", "r2", "r3", "r5", "r6"]
+ "name": "retrieval_ground_truth",
+ "provenance": "Queries written by the project developer; each relevant document is a REAL Supreme Court judgment imported into the public knowledge base from Indian Kanoon, identified by its source URL. Relevance was judged from the judgments' actual subject matter. Used for (a) production knowledge-base retrieval Precision@K / Recall@K / MRR (document level) and (b) RAG citation correctness. A query with an empty list has no answer in the knowledge base (tests abstention). 2026-11-26: expanded to 21 queries (r7-r21 written by the developer from the judgments' actual subject matter; r19-r21 have no answer in the knowledge base) and split into dev/test. Limitation: the public knowledge base holds only five judgments, so retrieval scores over-state what a large corpus would achieve.",
+ "items": [
+  {
+   "id": "r1",
+   "query": "guidelines to prevent unnecessary arrest in Section 498A IPC cases and compliance with Section 41 and 41A CrPC",
+   "relevant_urls": [
+    "https://indiankanoon.org/doc/2982624/"
+   ],
+   "case": "Arnesh Kumar v. State of Bihar (2014)",
+   "split": "dev"
+  },
+  {
+   "id": "r2",
+   "query": "why Section 66A of the Information Technology Act was held unconstitutional for vagueness and chilling effect on free speech",
+   "relevant_urls": [
+    "https://indiankanoon.org/doc/110813550/"
+   ],
+   "case": "Shreya Singhal v. Union of India (2015)",
+   "split": "dev"
+  },
+  {
+   "id": "r3",
+   "query": "daughter's right as coparcener in Hindu joint family property after the 2005 amendment to Section 6 of the Hindu Succession Act",
+   "relevant_urls": [
+    "https://indiankanoon.org/doc/67965481/"
+   ],
+   "case": "Vineeta Sharma v. Rakesh Sharma (2020)",
+   "split": "dev"
+  },
+  {
+   "id": "r4",
+   "query": "whether anticipatory bail under Section 438 must be limited to a fixed period or can continue till the end of trial",
+   "relevant_urls": [
+    "https://indiankanoon.org/doc/123660783/"
+   ],
+   "case": "Sushila Aggarwal v. State (NCT of Delhi) (2020)",
+   "split": "dev"
+  },
+  {
+   "id": "r5",
+   "query": "categorisation of offences into categories A B C D for grant of bail and timelines for deciding bail applications",
+   "relevant_urls": [
+    "https://indiankanoon.org/doc/7148380/"
+   ],
+   "case": "Satender Kumar Antil v. CBI (2022)",
+   "split": "test"
+  },
+  {
+   "id": "r6",
+   "query": "Ayodhya Ram Janmabhoomi Babri Masjid title suit decision",
+   "relevant_urls": [],
+   "case": "not in the knowledge base (abstention test)",
+   "split": "dev"
+  },
+  {
+   "id": "r7",
+   "query": "checklist police officer must fill before arresting under Section 41 CrPC and magistrate scrutiny of detention",
+   "relevant_urls": [
+    "https://indiankanoon.org/doc/2982624/"
+   ],
+   "case": "Arnesh Kumar v. State of Bihar (2014)",
+   "author": "developer, 2026-11-26",
+   "split": "test"
+  },
+  {
+   "id": "r8",
+   "query": "notice of appearance under Section 41A Code of Criminal Procedure instead of arrest",
+   "relevant_urls": [
+    "https://indiankanoon.org/doc/2982624/"
+   ],
+   "case": "Arnesh Kumar v. State of Bihar (2014)",
+   "author": "developer, 2026-11-26",
+   "split": "test"
+  },
+  {
+   "id": "r9",
+   "query": "misuse of dowry harassment provision and automatic arrest of husband's relatives",
+   "relevant_urls": [
+    "https://indiankanoon.org/doc/2982624/"
+   ],
+   "case": "Arnesh Kumar v. State of Bihar (2014)",
+   "author": "developer, 2026-11-26",
+   "split": "test"
+  },
+  {
+   "id": "r10",
+   "query": "online speech, annoying or offensive messages and the freedom of expression under Article 19(1)(a)",
+   "relevant_urls": [
+    "https://indiankanoon.org/doc/110813550/"
+   ],
+   "case": "Shreya Singhal v. Union of India (2015)",
+   "author": "developer, 2026-11-26",
+   "split": "test"
+  },
+  {
+   "id": "r11",
+   "query": "intermediary liability and blocking of websites under Section 69A and 79 of the IT Act",
+   "relevant_urls": [
+    "https://indiankanoon.org/doc/110813550/"
+   ],
+   "case": "Shreya Singhal v. Union of India (2015)",
+   "author": "developer, 2026-11-26",
+   "split": "test"
+  },
+  {
+   "id": "r12",
+   "query": "vagueness and chilling effect as grounds to strike down a penal provision on internet speech",
+   "relevant_urls": [
+    "https://indiankanoon.org/doc/110813550/"
+   ],
+   "case": "Shreya Singhal v. Union of India (2015)",
+   "author": "developer, 2026-11-26",
+   "split": "test"
+  },
+  {
+   "id": "r13",
+   "query": "whether the father must be alive on 9 September 2005 for a daughter to claim coparcenary rights",
+   "relevant_urls": [
+    "https://indiankanoon.org/doc/67965481/"
+   ],
+   "case": "Vineeta Sharma v. Rakesh Sharma (2020)",
+   "author": "developer, 2026-11-26",
+   "split": "test"
+  },
+  {
+   "id": "r14",
+   "query": "retrospective operation of the amended Section 6 Hindu Succession Act for daughters",
+   "relevant_urls": [
+    "https://indiankanoon.org/doc/67965481/"
+   ],
+   "case": "Vineeta Sharma v. Rakesh Sharma (2020)",
+   "author": "developer, 2026-11-26",
+   "split": "test"
+  },
+  {
+   "id": "r15",
+   "query": "constitution bench on whether protection under Section 438 continues till the end of trial",
+   "relevant_urls": [
+    "https://indiankanoon.org/doc/123660783/"
+   ],
+   "case": "Sushila Aggarwal v. State (NCT of Delhi) (2020)",
+   "author": "developer, 2026-11-26",
+   "split": "test"
+  },
+  {
+   "id": "r16",
+   "query": "conditions that may be imposed while granting pre-arrest bail and whether it lapses on filing of charge sheet",
+   "relevant_urls": [
+    "https://indiankanoon.org/doc/123660783/"
+   ],
+   "case": "Sushila Aggarwal v. State (NCT of Delhi) (2020)",
+   "author": "developer, 2026-11-26",
+   "split": "test"
+  },
+  {
+   "id": "r17",
+   "query": "Section 41A compliance and bail at the stage of taking cognizance when accused was not arrested during investigation",
+   "relevant_urls": [
+    "https://indiankanoon.org/doc/7148380/"
+   ],
+   "case": "Satender Kumar Antil v. CBI (2022)",
+   "author": "developer, 2026-11-26",
+   "split": "test"
+  },
+  {
+   "id": "r18",
+   "query": "need for a separate Bail Act and timelines for deciding bail applications",
+   "relevant_urls": [
+    "https://indiankanoon.org/doc/7148380/"
+   ],
+   "case": "Satender Kumar Antil v. CBI (2022)",
+   "author": "developer, 2026-11-26",
+   "split": "test"
+  },
+  {
+   "id": "r19",
+   "query": "acquisition of agricultural land compensation under the Right to Fair Compensation Act 2013",
+   "relevant_urls": [],
+   "case": "(no answer in the knowledge base)",
+   "author": "developer, 2026-11-26",
+   "split": "dev"
+  },
+  {
+   "id": "r20",
+   "query": "validity of demonetisation notification of November 2016",
+   "relevant_urls": [],
+   "case": "(no answer in the knowledge base)",
+   "author": "developer, 2026-11-26",
+   "split": "test"
+  },
+  {
+   "id": "r21",
+   "query": "maintenance of divorced Muslim wife under Section 125 CrPC",
+   "relevant_urls": [],
+   "case": "(no answer in the knowledge base)",
+   "author": "developer, 2026-11-26",
+   "split": "test"
+  }
+ ],
+ "quick_ids": [
+  "r7",
+  "r10",
+  "r13",
+  "r15",
+  "r17",
+  "r20"
+ ],
+ "splits": {
+  "dev": "tuning only; never reported as a result",
+  "test": "reported metrics"
+ }
 }

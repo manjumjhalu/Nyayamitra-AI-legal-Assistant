@@ -79,13 +79,20 @@ r.get("/doc/:tid", aiLimiter, asyncH(async (req, res) => {
   });
 }));
 
+export const importBody = z.object({
+  tid: z.string().regex(/^\d{1,12}$/, "invalid Indian Kanoon document id"),
+  target: z.enum(["case", "public"]),
+  caseId: z.string().optional(),
+  preferCourtCopy: z.boolean().default(true),
+}).refine((x) => x.target !== "case" || !!x.caseId, { message: "choose a case to add the judgment to" });
+
 r.post("/import", aiLimiter, asyncH(async (req, res) => {
-  const b = parse(z.object({
-    tid: z.string().regex(/^\d{1,12}$/, "invalid Indian Kanoon document id"),
-    target: z.enum(["case", "public"]),
-    caseId: z.string().optional(),
-    preferCourtCopy: z.boolean().default(true),
-  }).refine((x) => x.target !== "case" || !!x.caseId, { message: "choose a case to add the judgment to" }), req.body);
+  const out = await importJudgment(req, parse(importBody, req.body));
+  res.status(out.status).json(out.body);
+}));
+
+/** Imports one Indian Kanoon judgment with full provenance (shared by single and batch corpus import). */
+export async function importJudgment(req: any, b: z.infer<typeof importBody>): Promise<{ status: number; body: any }> {
   const user = req.user!;
   if (b.target === "public" && user.role !== "admin") throw new HttpError(403, "only administrators can add to the public repository");
   if (b.target === "case") await getCaseForUser(user, b.caseId!, true);
@@ -93,7 +100,7 @@ r.post("/import", aiLimiter, asyncH(async (req, res) => {
   const url = docUrl(b.tid);
   const existing = await Doc.findOne({ deletedAt: null, sourceUrl: url,
     ...(b.target === "public" ? { repo: "public" } : { repo: "private", orgId: user.orgId, caseId: b.caseId }) }).select("_id status approval").lean();
-  if (existing) return res.json({ document: { id: String(existing._id), status: existing.status, approval: existing.approval }, alreadyImported: true, costInr: 0 });
+  if (existing) return { status: 200, body: { document: { id: String(existing._id), status: existing.status, approval: existing.approval }, alreadyImported: true, costInr: 0 } };
 
   let cost = 0;
   const meta = await ikCall<any>("docmeta", `/docmeta/${b.tid}/`); cost += meta.costInr;
@@ -140,13 +147,13 @@ r.post("/import", aiLimiter, asyncH(async (req, res) => {
       title, court, year, decisionDate, caseNumber, source: `Indian Kanoon API (${basis})`, sourceUrl: url, license: LICENSE,
     }, "ikanoon.import");
     await audit(req, { action: "ikanoon.import_cost", resourceType: "document", resourceId: String(created._id), meta: { tid: b.tid, costInr: Math.round(cost * 100) / 100, basis, caseno: meta.data.caseno } });
-    res.status(201).json({ document: { id: String(created._id), title: created.title, status: created.status, approval: created.approval },
-      basis, costInr: Math.round(cost * 100) / 100, usage: await usageToday() });
+    return { status: 201, body: { document: { id: String(created._id), title: created.title, status: created.status, approval: created.approval },
+      basis, costInr: Math.round(cost * 100) / 100, usage: await usageToday() } };
   } catch (e) {
-    if (e instanceof DuplicateDocError) return res.json({ document: { id: e.duplicateOf.id, status: e.duplicateOf.status }, alreadyImported: true, costInr: cost });
+    if (e instanceof DuplicateDocError) return { status: 200, body: { document: { id: e.duplicateOf.id, status: e.duplicateOf.status }, alreadyImported: true, costInr: cost } };
     throw e;
   }
-}));
+}
 
 /* saved references: metadata-only bookmarks of verifiable Indian Kanoon judgments */
 r.get("/saved", asyncH(async (req, res) => {

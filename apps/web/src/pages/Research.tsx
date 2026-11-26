@@ -157,7 +157,7 @@ function BridgeTab() {
         <form onSubmit={look} className="flex gap-2"><input className="field" value={ref} onChange={(e) => setRef(e.target.value)} placeholder="IPC 302 · CrPC 438 · BNS 103" /><button className="btn btn-gold">Look up</button></form>
         {res && (res.results.length === 0 ? <p className="mt-4 text-sm text-mist">No mapping in the table for “{res.query}”.</p> : (
           <ul className="mt-4 space-y-2">{res.results.map((r: any, i: number) => (
-            <li key={i} className="rounded-xl border hairline p-3"><div className="font-mono text-gold-soft">{r.old} → {r.new ?? "no equivalent"}</div><div className="text-sm text-mist">{r.subject}</div>
+            <li key={i} className="rounded-xl border hairline p-3"><div className="font-mono text-gold-soft">{r.old ?? "no legacy equivalent"} → {r.new ?? "no equivalent"} {r.relation && <span className="chip ml-1 !py-0 font-sans text-[0.65rem] capitalize">{String(r.relation).replace(/_/g, " ")}</span>}</div><div className="text-sm text-mist">{r.subject}</div>{r.note && <div className="text-xs text-dim">{r.note}</div>}
               {r.source_check && <div className="mt-1 text-xs text-verdict">Cross-checked: <a className="underline" href={r.source_check.url} target="_blank" rel="noreferrer">{r.source_check.name}</a></div>}
               {!r.verified && <div className="mt-1 text-xs text-caution">Not yet verified by an administrator against the Gazette.</div>}</li>
           ))}</ul>
@@ -168,7 +168,7 @@ function BridgeTab() {
         <div className="scroll-thin max-h-[560px] overflow-auto">
           <table className="w-full text-sm"><thead className="sticky top-0 bg-graphite"><tr className="text-left text-xs text-dim"><th className="px-5 py-2">Old</th><th className="py-2">New</th><th className="py-2 pr-5">Subject</th></tr></thead>
             <tbody className="divide-y divide-white/5">{all?.mappings?.map((m: any, i: number) => (
-              <tr key={i}><td className="px-5 py-2 font-mono text-xs">{m.old}</td><td className="py-2 font-mono text-xs text-gold-soft">{m.new ?? "—"}</td><td className="py-2 pr-5 text-xs text-mist">{m.subject}{m.verified ? <span className="ml-1 text-verdict" title="Admin-verified">✓✓</span> : m.source_check ? <span className="ml-1 text-verdict" title={`Cross-checked: ${m.source_check.name}`}>✓</span> : null}</td></tr>
+              <tr key={i}><td className="px-5 py-2 font-mono text-xs">{m.old ?? "— (new)"}</td><td className="py-2 font-mono text-xs text-gold-soft">{m.new ?? "— (removed)"}</td><td className="py-2 pr-5 text-xs text-mist">{m.relation && m.relation !== "corresponding" && <span className="chip mr-1 !py-0 text-[0.62rem] capitalize">{String(m.relation).replace(/_/g, " ")}</span>}{m.subject}{m.verified ? <span className="ml-1 text-verdict" title="Admin-verified">✓✓</span> : m.source_check ? <span className="ml-1 text-verdict" title={`Cross-checked: ${m.source_check.name}`}>✓</span> : null}</td></tr>
             ))}</tbody></table>
         </div>
       </Panel>

@@ -23,6 +23,11 @@ import evidenceRoutes from "./routes/evidence.js";
 import judgeRoutes from "./routes/judge.js";
 import judgeAdminRoutes from "./routes/judgeAdmin.js";
 import restrictedRoutes from "./routes/restricted.js";
+import anonymizationRoutes from "./routes/anonymization.js";
+import knowledgeRoutes from "./routes/knowledge.js";
+import conflictRoutes from "./routes/conflicts.js";
+import feedbackRoutes from "./routes/feedback.js";
+import researchPlusRoutes from "./routes/researchPlus.js";
 import { caseFilter } from "./services/access.js";
 import { aiJson } from "./services/aiClient.js";
 
@@ -73,6 +78,12 @@ export function createApp() {
   app.use("/api/evidence", evidenceRoutes);
   app.use("/api/judge", judgeRoutes);
   app.use("/api/restricted-access", restrictedRoutes);
+  app.use("/api/anonymization", anonymizationRoutes);
+  app.use("/api/knowledge", knowledgeRoutes);
+  app.use("/api/conflicts", conflictRoutes);
+  app.use("/api/feedback", feedbackRoutes);
+  app.use("/api/research", researchPlusRoutes);
+  app.get("/api/docs/knowledge", (_req, res) => res.sendFile(path.join(ROOT_DIR, "docs", "API_KNOWLEDGE.md")));
   app.get("/api/docs/modules", (_req, res) => res.sendFile(path.join(ROOT_DIR, "docs", "API_MODULES.md")));
   app.get("/api/docs/judge", (_req, res) => res.sendFile(path.join(ROOT_DIR, "docs", "API_JUDGE.md")));
 
@@ -115,7 +126,9 @@ export function createApp() {
       app.use(express.static(dist, { index: false, maxAge: "7d", immutable: true, setHeaders: (res, p) => {
         if (p.endsWith(".html")) res.setHeader("cache-control", "no-cache");
       } }));
-      app.get(/^\/(?!api\/).*/, (_req, res) => res.setHeader("cache-control", "no-cache").sendFile(path.join(dist, "index.html")));
+      // SPA fallback for page routes only. A missing /assets/* file must be a real 404, never index.html:
+      // a tab opened before a rebuild would otherwise load HTML as JavaScript and the app would go blank.
+      app.get(/^\/(?!api\/|assets\/).*/, (_req, res) => res.setHeader("cache-control", "no-cache").sendFile(path.join(dist, "index.html")));
     } else {
       console.warn(`SERVE_WEB is on but ${dist} has no build; run: npm --prefix apps/web run build`);
     }

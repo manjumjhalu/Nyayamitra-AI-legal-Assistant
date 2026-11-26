@@ -3,7 +3,18 @@
     "description": "Seed correspondence table between the old criminal codes (IPC, CrPC, IEA) and the new ones (BNS, BNSS, BSA), in force from 1 July 2024.",
     "status": "SEED — must be verified by an administrator against the official Gazette / MHA comparative tables before being relied upon. Admins can edit this mapping from the Admin dashboard; edits are stored in MongoDB and override the seed.",
     "note": "Many provisions were restructured (merged, split into sub-sections, or substantively changed). A mapping means the subject matter corresponds, not that the text is identical.",
-    "source_check": "2026-11-25: all IPC→BNS rows confirmed against the UP Police correspondence table; all CrPC→BNSS rows confirmed against the CAPT Bhopal table (text extracted with the NyayaMitra PDF pipeline). IEA 65B→BSA 63 not covered by either source. Rows remain 'unverified' until an administrator verifies them against the Gazette."
+    "source_check": "2026-11-25: all IPC→BNS rows confirmed against the UP Police correspondence table; all CrPC→BNSS rows confirmed against the CAPT Bhopal table (text extracted with the NyayaMitra PDF pipeline). IEA 65B→BSA 63 not covered by either source. Rows remain 'unverified' until an administrator verifies them against the Gazette. 2026-11-26: IEA->BSA rows added from the CAPT Bhopal correspondence table (keralaprisons.gov.in copy), copied as printed.",
+    "relation_types": {
+      "one_to_one": "subject matter corresponds; text may have drafting changes",
+      "corresponding": "corresponds (relationship type not classified in the source)",
+      "partial": "only part of the old provision corresponds",
+      "modified": "corresponds with substantive changes noted",
+      "many_to_one": "several old provisions merged into one new provision",
+      "one_to_many": "one old provision split across several new provisions",
+      "new_provision": "new provision with no legacy equivalent",
+      "removed": "old provision with no equivalent in the new code"
+    },
+    "commencement": "BNS, BNSS and BSA came into force on 1 July 2024 (verify individual provisions against the Gazette commencement notifications)."
   },
   "mappings": [
     {
@@ -15,7 +26,8 @@
         "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "IPC 120B",
@@ -26,7 +38,8 @@
         "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "IPC 299",
@@ -37,7 +50,8 @@
         "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "IPC 300",
@@ -48,7 +62,8 @@
         "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "IPC 302",
@@ -59,7 +74,8 @@
         "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "IPC 304",
@@ -70,7 +86,8 @@
         "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "IPC 304A",
@@ -81,7 +98,8 @@
         "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "IPC 304B",
@@ -92,7 +110,8 @@
         "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "IPC 306",
@@ -103,7 +122,8 @@
         "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "IPC 307",
@@ -114,7 +134,8 @@
         "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "IPC 323",
@@ -125,7 +146,8 @@
         "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "IPC 324",
@@ -136,7 +158,8 @@
         "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "IPC 354",
@@ -147,7 +170,8 @@
         "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "IPC 363",
@@ -158,7 +182,8 @@
         "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "IPC 375",
@@ -169,7 +194,8 @@
         "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "IPC 376",
@@ -180,7 +206,8 @@
         "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "IPC 379",
@@ -191,7 +218,8 @@
         "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "IPC 392",
@@ -202,7 +230,8 @@
         "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "IPC 395",
@@ -213,7 +242,8 @@
         "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "IPC 406",
@@ -224,7 +254,8 @@
         "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "IPC 420",
@@ -235,7 +266,8 @@
         "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "IPC 498A",
@@ -246,7 +278,8 @@
         "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "IPC 499",
@@ -257,7 +290,8 @@
         "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "IPC 500",
@@ -268,7 +302,8 @@
         "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "IPC 506",
@@ -279,7 +314,8 @@
         "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "IPC 124A",
@@ -290,7 +326,8 @@
         "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "removed"
     },
     {
       "old": "IPC 377",
@@ -301,7 +338,8 @@
         "url": "https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "removed"
     },
     {
       "old": "CrPC 41",
@@ -312,7 +350,8 @@
         "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BNSS_to_CrPC.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "CrPC 125",
@@ -323,7 +362,8 @@
         "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BNSS_to_CrPC.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "CrPC 154",
@@ -334,7 +374,8 @@
         "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BNSS_to_CrPC.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "CrPC 156",
@@ -345,7 +386,8 @@
         "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BNSS_to_CrPC.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "CrPC 161",
@@ -356,7 +398,8 @@
         "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BNSS_to_CrPC.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "CrPC 164",
@@ -367,7 +410,8 @@
         "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BNSS_to_CrPC.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "CrPC 167",
@@ -378,7 +422,8 @@
         "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BNSS_to_CrPC.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "CrPC 173",
@@ -389,7 +434,8 @@
         "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BNSS_to_CrPC.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "CrPC 197",
@@ -400,7 +446,8 @@
         "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BNSS_to_CrPC.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "CrPC 313",
@@ -411,7 +458,8 @@
         "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BNSS_to_CrPC.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "CrPC 437",
@@ -422,7 +470,8 @@
         "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BNSS_to_CrPC.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "CrPC 438",
@@ -433,7 +482,8 @@
         "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BNSS_to_CrPC.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "CrPC 439",
@@ -444,7 +494,8 @@
         "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BNSS_to_CrPC.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
-      }
+      },
+      "relation": "corresponding"
     },
     {
       "old": "CrPC 482",
@@ -455,12 +506,833 @@
         "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BNSS_to_CrPC.pdf",
         "checked": "2026-11-25",
         "result": "confirmed"
+      },
+      "relation": "corresponding"
+    },
+    {
+      "old": "IEA 3",
+      "new": "BSA 2",
+      "subject": "Interpretation clause / Definitions",
+      "relation": "partial",
+      "note": "Paragraph definitions restructured into clauses 2(1)(a)-(l); definition of 'India' excluded",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 1
+      }
+    },
+    {
+      "old": "IEA 17",
+      "new": "BSA 15",
+      "subject": "Admission defined",
+      "relation": "one_to_one",
+      "note": "No change",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 2
+      }
+    },
+    {
+      "old": "IEA 21",
+      "new": "BSA 19",
+      "subject": "Proof of admissions against persons making them",
+      "relation": "one_to_one",
+      "note": "Word 'coin' replaced by 'currency'",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 2
+      }
+    },
+    {
+      "old": "IEA 24",
+      "new": "BSA 22(1)",
+      "subject": "Confession caused by inducement, threat, coercion or promise",
+      "relation": "many_to_one",
+      "note": "Word 'coercion' added; IEA 28 and 29 become provisos to BSA 22",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 3
+      }
+    },
+    {
+      "old": "IEA 28",
+      "new": "BSA 22",
+      "subject": "Confession after removal of impression caused by inducement (first proviso)",
+      "relation": "many_to_one",
+      "note": "Now the first proviso to BSA 22",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 3
+      }
+    },
+    {
+      "old": "IEA 29",
+      "new": "BSA 22",
+      "subject": "Confession not irrelevant because of promise of secrecy (second proviso)",
+      "relation": "many_to_one",
+      "note": "Now the second proviso to BSA 22",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 3
+      }
+    },
+    {
+      "old": "IEA 25",
+      "new": "BSA 23(1)",
+      "subject": "Confession to police officer",
+      "relation": "many_to_one",
+      "note": "IEA 25, 26 and 27 merged into BSA 23",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 3
+      }
+    },
+    {
+      "old": "IEA 26",
+      "new": "BSA 23(2)",
+      "subject": "Confession by accused while in custody of police",
+      "relation": "many_to_one",
+      "note": "Now sub-section (2) of BSA 23",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 3
+      }
+    },
+    {
+      "old": "IEA 27",
+      "new": "BSA 23",
+      "subject": "How much of information received from accused may be proved (proviso)",
+      "relation": "many_to_one",
+      "note": "Now the proviso to BSA 23",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 3
+      }
+    },
+    {
+      "old": "IEA 30",
+      "new": "BSA 24",
+      "subject": "Consideration of proved confession affecting co-accused",
+      "relation": "modified",
+      "note": "New Explanation II on trial in absence of absconding accused (s.84 BNSS)",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 3
+      }
+    },
+    {
+      "old": "IEA 32",
+      "new": "BSA 26",
+      "subject": "Statement by person who is dead or cannot be found",
+      "relation": "one_to_one",
+      "note": "Drafting changes only",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 3
+      }
+    },
+    {
+      "old": "IEA 45",
+      "new": "BSA 39(1)",
+      "subject": "Opinions of experts",
+      "relation": "modified",
+      "note": "Words 'or any other field' added - scope expanded",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 4
+      }
+    },
+    {
+      "old": "IEA 45A",
+      "new": "BSA 39(2)",
+      "subject": "Opinion of Examiner of Electronic Evidence",
+      "relation": "many_to_one",
+      "note": "Now sub-section (2) of BSA 39",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 5
+      }
+    },
+    {
+      "old": "IEA 47",
+      "new": "BSA 41(1)",
+      "subject": "Opinion as to handwriting and signature",
+      "relation": "many_to_one",
+      "note": "Words 'and signature' added in heading",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 5
+      }
+    },
+    {
+      "old": "IEA 47A",
+      "new": "BSA 41(2)",
+      "subject": "Opinion as to electronic signature",
+      "relation": "many_to_one",
+      "note": "Now sub-section (2) of BSA 41",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 5
+      }
+    },
+    {
+      "old": "IEA 53A",
+      "new": "BSA 48",
+      "subject": "Evidence of character or previous sexual experience not relevant",
+      "relation": "one_to_one",
+      "note": "No change",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 5
+      }
+    },
+    {
+      "old": "IEA 59",
+      "new": "BSA 54",
+      "subject": "Proof of facts by oral evidence",
+      "relation": "modified",
+      "note": "Words 'or electronic records' excluded",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 5
+      }
+    },
+    {
+      "old": "IEA 60",
+      "new": "BSA 55",
+      "subject": "Oral evidence to be direct",
+      "relation": "one_to_one",
+      "note": "Drafting changes",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 5
+      }
+    },
+    {
+      "old": "IEA 61",
+      "new": "BSA 56",
+      "subject": "Proof of contents of documents",
+      "relation": "one_to_one",
+      "note": "No change",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 5
+      }
+    },
+    {
+      "old": "IEA 62",
+      "new": "BSA 57",
+      "subject": "Primary evidence",
+      "relation": "modified",
+      "note": "Four new explanations added",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 5
+      }
+    },
+    {
+      "old": "IEA 63",
+      "new": "BSA 58",
+      "subject": "Secondary evidence",
+      "relation": "modified",
+      "note": "Three new clauses (vi)-(viii) added",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 5
+      }
+    },
+    {
+      "old": "IEA 65",
+      "new": "BSA 60",
+      "subject": "Cases in which secondary evidence may be given",
+      "relation": "one_to_one",
+      "note": "Drafting changes",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 6
+      }
+    },
+    {
+      "old": "IEA 65A",
+      "new": "BSA 62",
+      "subject": "Special provisions as to evidence relating to electronic record",
+      "relation": "one_to_one",
+      "note": "No change",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 6
       }
     },
     {
       "old": "IEA 65B",
       "new": "BSA 63",
-      "subject": "Admissibility of electronic records"
+      "subject": "Admissibility of electronic records",
+      "relation": "modified",
+      "note": "Substantially expanded: communication devices, semiconductor memory, certificate with an expert in the Schedule",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 6
+      }
+    },
+    {
+      "old": "IEA 74",
+      "new": "BSA 74(1)",
+      "subject": "Public documents",
+      "relation": "many_to_one",
+      "note": "IEA 74 and 75 merged into BSA 74 (public and private documents)",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 7
+      }
+    },
+    {
+      "old": "IEA 75",
+      "new": "BSA 74(2)",
+      "subject": "Private documents",
+      "relation": "many_to_one",
+      "note": "Now sub-section (2) of BSA 74",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 7
+      }
+    },
+    {
+      "old": "IEA 101",
+      "new": "BSA 104",
+      "subject": "Burden of proof",
+      "relation": "one_to_one",
+      "note": "No change",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 9
+      }
+    },
+    {
+      "old": "IEA 102",
+      "new": "BSA 105",
+      "subject": "On whom burden of proof lies",
+      "relation": "one_to_one",
+      "note": "No change",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 9
+      }
+    },
+    {
+      "old": "IEA 103",
+      "new": "BSA 106",
+      "subject": "Burden of proof as to particular fact",
+      "relation": "one_to_one",
+      "note": "No change",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 9
+      }
+    },
+    {
+      "old": "IEA 105",
+      "new": "BSA 108",
+      "subject": "Burden of proving that case of accused comes within exceptions",
+      "relation": "modified",
+      "note": "Reference to IPC replaced by BNS",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 9
+      }
+    },
+    {
+      "old": "IEA 106",
+      "new": "BSA 109",
+      "subject": "Burden of proving fact especially within knowledge",
+      "relation": "one_to_one",
+      "note": "No change",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 9
+      }
+    },
+    {
+      "old": "IEA 111A",
+      "new": "BSA 115",
+      "subject": "Presumption as to certain offences",
+      "relation": "modified",
+      "note": "IPC sections replaced by corresponding BNS sections",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 10
+      }
+    },
+    {
+      "old": "IEA 112",
+      "new": "BSA 116",
+      "subject": "Birth during marriage, conclusive proof of legitimacy",
+      "relation": "modified",
+      "note": "'son' replaced by 'child' (gender neutral)",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 10
+      }
+    },
+    {
+      "old": "IEA 113A",
+      "new": "BSA 117",
+      "subject": "Presumption as to abetment of suicide by a married woman",
+      "relation": "modified",
+      "note": "Explanation now refers to section 86 BNS instead of section 498A IPC",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 10
+      }
+    },
+    {
+      "old": "IEA 113B",
+      "new": "BSA 118",
+      "subject": "Presumption as to dowry death",
+      "relation": "modified",
+      "note": "Explanation now refers to section 80 BNS instead of section 304B IPC",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 10
+      }
+    },
+    {
+      "old": "IEA 114",
+      "new": "BSA 119",
+      "subject": "Court may presume existence of certain facts",
+      "relation": "one_to_one",
+      "note": "Paragraphs numbered as sub-sections",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 10
+      }
+    },
+    {
+      "old": "IEA 114A",
+      "new": "BSA 120",
+      "subject": "Presumption as to absence of consent in certain prosecutions for rape",
+      "relation": "modified",
+      "note": "IPC sections replaced by corresponding BNS sections",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 10
+      }
+    },
+    {
+      "old": "IEA 118",
+      "new": "BSA 124",
+      "subject": "Who may testify",
+      "relation": "modified",
+      "note": "'Lunatic' replaced by 'a person of unsound mind'",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 10
+      }
+    },
+    {
+      "old": "IEA 126",
+      "new": "BSA 132(1)",
+      "subject": "Professional communications",
+      "relation": "many_to_one",
+      "note": "IEA 126 and 127 merged into BSA 132",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 11
+      }
+    },
+    {
+      "old": "IEA 127",
+      "new": "BSA 132(3)",
+      "subject": "Professional communications - interpreters, employees of advocates",
+      "relation": "many_to_one",
+      "note": "Now sub-section (3) of BSA 132",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 11
+      }
+    },
+    {
+      "old": "IEA 132",
+      "new": "BSA 137",
+      "subject": "Witness not excused from answering on ground that answer will criminate",
+      "relation": "one_to_one",
+      "note": "Word 'Proviso' excluded",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 11
+      }
+    },
+    {
+      "old": "IEA 133",
+      "new": "BSA 138",
+      "subject": "Accomplice",
+      "relation": "modified",
+      "note": "Words 'merely because' replaced by 'if'",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 11
+      }
+    },
+    {
+      "old": "IEA 137",
+      "new": "BSA 142",
+      "subject": "Examination of witnesses",
+      "relation": "one_to_one",
+      "note": "Paragraphs numbered as sub-sections",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 11
+      }
+    },
+    {
+      "old": "IEA 138",
+      "new": "BSA 143",
+      "subject": "Order of examinations",
+      "relation": "one_to_one",
+      "note": "Paragraphs numbered as sub-sections",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 11
+      }
+    },
+    {
+      "old": "IEA 141",
+      "new": "BSA 146(1)",
+      "subject": "Leading questions",
+      "relation": "many_to_one",
+      "note": "IEA 141, 142 and 143 merged into BSA 146",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 11
+      }
+    },
+    {
+      "old": "IEA 142",
+      "new": "BSA 146(2)",
+      "subject": "When leading questions must not be asked",
+      "relation": "many_to_one",
+      "note": "Now sub-sections (2) and (3) of BSA 146",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 11
+      }
+    },
+    {
+      "old": "IEA 143",
+      "new": "BSA 146(4)",
+      "subject": "When leading questions may be asked",
+      "relation": "many_to_one",
+      "note": "Now sub-section (4) of BSA 146",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 11
+      }
+    },
+    {
+      "old": "IEA 145",
+      "new": "BSA 148",
+      "subject": "Cross-examination as to previous statements in writing",
+      "relation": "one_to_one",
+      "note": "No change",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 11
+      }
+    },
+    {
+      "old": "IEA 154",
+      "new": "BSA 157",
+      "subject": "Question by party to his own witness",
+      "relation": "one_to_one",
+      "note": "No change",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 12
+      }
+    },
+    {
+      "old": "IEA 157",
+      "new": "BSA 160",
+      "subject": "Former statements of witness may be proved to corroborate later testimony",
+      "relation": "one_to_one",
+      "note": "No change",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 12
+      }
+    },
+    {
+      "old": "IEA 165",
+      "new": "BSA 168",
+      "subject": "Judge's power to put questions or order production",
+      "relation": "modified",
+      "note": "Words 'proper', 'please', 'relevant or irrelevant' excluded",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 13
+      }
+    },
+    {
+      "old": "IEA 167",
+      "new": "BSA 169",
+      "subject": "No new trial for improper admission or rejection of evidence",
+      "relation": "one_to_one",
+      "note": "No change",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 13
+      }
+    },
+    {
+      "old": null,
+      "new": "BSA 2(2)",
+      "subject": "Words and expressions defined in the IT Act, BNSS and BNS",
+      "relation": "new_provision",
+      "note": "Newly added; no IEA equivalent",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 1
+      }
+    },
+    {
+      "old": null,
+      "new": "BSA 61",
+      "subject": "Electronic or digital record",
+      "relation": "new_provision",
+      "note": "Newly added: electronic records not to be denied admissibility merely for being electronic",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 6
+      }
+    },
+    {
+      "old": null,
+      "new": "BSA 170",
+      "subject": "Repeal and savings",
+      "relation": "new_provision",
+      "note": "Newly added",
+      "source_check": {
+        "name": "CAPT Bhopal (MHA) - Correspondence Table and Comparison Summary of the Bharatiya Sakshya Adhiniyam, 2023 and the Indian Evidence Act, 1872 (Anil Kishore Yadav, IPS, Director)",
+        "url": "https://keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BSA_to_IEA.pdf",
+        "checked": "2026-11-26",
+        "result": "confirmed",
+        "method": "text layer extracted with the NyayaMitra PDF pipeline; rows copied as printed",
+        "page": 13
+      }
     }
   ]
 }

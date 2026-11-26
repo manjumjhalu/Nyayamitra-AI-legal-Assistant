@@ -69,7 +69,7 @@ export async function createDocument(req: Request, buf: Buffer, originalName: st
   const doc = await Doc.create({
     _id: id, repo: meta.repo, orgId: meta.repo === "private" ? user.orgId : undefined, ownerId: user.id,
     caseId: meta.caseId, title, originalName: originalName.slice(0, 300), mimeType: mime, sizeBytes: buf.length,
-    sha256: hash, storagePath, source: meta.source ?? "upload", sourceUrl: meta.sourceUrl, license: meta.license, court: meta.court, year: meta.year,
+    sha256: hash, storagePath, source: meta.source ?? "upload", sourceUrl: meta.sourceUrl, retrievedAt: meta.sourceUrl ? new Date() : undefined, license: meta.license, court: meta.court, year: meta.year,
     maskNames: !!meta.maskNames, ocrLang: meta.ocrLang ?? "auto", forceOcr: !!meta.forceOcr, status: "queued",
     decisionDate: meta.decisionDate, caseNumber: meta.caseNumber, citation: meta.citation,
     approval: meta.repo === "public" ? "pending" : "not_required",

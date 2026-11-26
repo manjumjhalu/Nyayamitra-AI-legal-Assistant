@@ -1,42 +1,52 @@
-import { lazy, Suspense, type ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import ErrorBoundary from "./components/ErrorBoundary";
+import { lazyPage } from "./lib/lazyPage";
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import AppShell from "./components/AppShell";
 import { Spinner } from "./components/ui";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { PrefsProvider } from "./lib/prefs";
 
-const Landing = lazy(() => import("./pages/Landing"));
-const Login = lazy(() => import("./pages/Auth").then((m) => ({ default: m.Login })));
-const Register = lazy(() => import("./pages/Auth").then((m) => ({ default: m.Register })));
-const Dashboard = lazy(() => import("./pages/Dashboard"));
-const CaseList = lazy(() => import("./pages/Cases").then((m) => ({ default: m.CaseList })));
-const CaseDetail = lazy(() => import("./pages/Cases").then((m) => ({ default: m.CaseDetail })));
-const DocumentList = lazy(() => import("./pages/Documents").then((m) => ({ default: m.DocumentList })));
-const DocumentDetail = lazy(() => import("./pages/Documents").then((m) => ({ default: m.DocumentDetail })));
-const Workspace = lazy(() => import("./pages/Workspace"));
-const Research = lazy(() => import("./pages/Research"));
-const Drafting = lazy(() => import("./pages/Drafting"));
-const Admin = lazy(() => import("./pages/Admin"));
-const Profile = lazy(() => import("./pages/Profile"));
-const ModelStatus = lazy(() => import("./pages/ModelStatus"));
-const CaseTimeline = lazy(() => import("./pages/CaseTimeline"));
-const DocumentComparison = lazy(() => import("./pages/DocumentComparison"));
-const CitationVerification = lazy(() => import("./pages/CitationVerification"));
-const EvidenceManagement = lazy(() => import("./pages/EvidenceManagement"));
-const JudgeAssignments = lazy(() => import("./pages/JudgeAssignments"));
-const AccessRequests = lazy(() => import("./pages/AccessRequests"));
-const JudgeDashboard = lazy(() => import("./pages/judge/JudgeDashboard"));
-const AssignedCases = lazy(() => import("./pages/judge/AssignedCases"));
-const CaseIntelligence = lazy(() => import("./pages/judge/CaseIntelligence"));
-const DocumentReview = lazy(() => import("./pages/judge/DocumentReview"));
-const JudgeEvidenceReview = lazy(() => import("./pages/judge/Wrappers").then((m) => ({ default: m.JudgeEvidenceReview })));
-const JudgeCitationVerification = lazy(() => import("./pages/judge/Wrappers").then((m) => ({ default: m.JudgeCitationVerification })));
-const JudgeLegalResearch = lazy(() => import("./pages/judge/JudgeLegalResearch"));
-const ArgumentAnalysis = lazy(() => import("./pages/judge/ArgumentAnalysis"));
-const JudgeHearings = lazy(() => import("./pages/judge/JudgeHearings"));
-const JudicialDrafting = lazy(() => import("./pages/judge/JudicialDrafting"));
-const KnowledgeGraph = lazy(() => import("./pages/judge/KnowledgeGraph"));
-const ResearchNotes = lazy(() => import("./pages/judge/ResearchNotes"));
+const Landing = lazyPage(() => import("./pages/Landing"));
+const Login = lazyPage(() => import("./pages/Auth").then((m) => ({ default: m.Login })));
+const Register = lazyPage(() => import("./pages/Auth").then((m) => ({ default: m.Register })));
+const Dashboard = lazyPage(() => import("./pages/Dashboard"));
+const CaseList = lazyPage(() => import("./pages/Cases").then((m) => ({ default: m.CaseList })));
+const CaseDetail = lazyPage(() => import("./pages/Cases").then((m) => ({ default: m.CaseDetail })));
+const DocumentList = lazyPage(() => import("./pages/Documents").then((m) => ({ default: m.DocumentList })));
+const DocumentDetail = lazyPage(() => import("./pages/Documents").then((m) => ({ default: m.DocumentDetail })));
+const Workspace = lazyPage(() => import("./pages/Workspace"));
+const Research = lazyPage(() => import("./pages/Research"));
+const Drafting = lazyPage(() => import("./pages/Drafting"));
+const Admin = lazyPage(() => import("./pages/Admin"));
+const Profile = lazyPage(() => import("./pages/Profile"));
+const ModelStatus = lazyPage(() => import("./pages/ModelStatus"));
+const CaseTimeline = lazyPage(() => import("./pages/CaseTimeline"));
+const DocumentComparison = lazyPage(() => import("./pages/DocumentComparison"));
+const CitationVerification = lazyPage(() => import("./pages/CitationVerification"));
+const EvidenceManagement = lazyPage(() => import("./pages/EvidenceManagement"));
+const JudgeAssignments = lazyPage(() => import("./pages/JudgeAssignments"));
+const AccessRequests = lazyPage(() => import("./pages/AccessRequests"));
+const JudgeDashboard = lazyPage(() => import("./pages/judge/JudgeDashboard"));
+const AssignedCases = lazyPage(() => import("./pages/judge/AssignedCases"));
+const CaseIntelligence = lazyPage(() => import("./pages/judge/CaseIntelligence"));
+const DocumentReview = lazyPage(() => import("./pages/judge/DocumentReview"));
+const JudgeEvidenceReview = lazyPage(() => import("./pages/judge/Wrappers").then((m) => ({ default: m.JudgeEvidenceReview })));
+const JudgeCitationVerification = lazyPage(() => import("./pages/judge/Wrappers").then((m) => ({ default: m.JudgeCitationVerification })));
+const JudgeLegalResearch = lazyPage(() => import("./pages/judge/JudgeLegalResearch"));
+const ArgumentAnalysis = lazyPage(() => import("./pages/judge/ArgumentAnalysis"));
+const JudgeHearings = lazyPage(() => import("./pages/judge/JudgeHearings"));
+const JudicialDrafting = lazyPage(() => import("./pages/judge/JudicialDrafting"));
+const KnowledgeGraph = lazyPage(() => import("./pages/judge/KnowledgeGraph"));
+const ResearchNotes = lazyPage(() => import("./pages/judge/ResearchNotes"));
+const KnowledgeExchange = lazyPage(() => import("./pages/advocate/KnowledgeExchange"));
+const DocumentAnonymization = lazyPage(() => import("./pages/advocate/DocumentAnonymization"));
+const ConflictCheck = lazyPage(() => import("./pages/advocate/ConflictCheck"));
+const MultilingualResearch = lazyPage(() => import("./pages/MultilingualResearch").then((m) => ({ default: m.MultilingualResearch })));
+const CorpusCitationGraph = lazyPage(() => import("./pages/MultilingualResearch").then((m) => ({ default: m.CorpusCitationGraph })));
+const CorpusAdmin = lazyPage(() => import("./pages/AdminInsights").then((m) => ({ default: m.CorpusAdmin })));
+const ConflictReviews = lazyPage(() => import("./pages/AdminInsights").then((m) => ({ default: m.ConflictReviews })));
+const FeedbackAdmin = lazyPage(() => import("./pages/AdminInsights").then((m) => ({ default: m.FeedbackAdmin })));
 
 const Loading = () => <div className="grid min-h-[50vh] place-items-center"><Spinner className="h-6 w-6" /></div>;
 
@@ -60,7 +70,7 @@ export default function App() {
     <PrefsProvider>
       <AuthProvider>
         <BrowserRouter>
-          <Suspense fallback={<Loading />}>
+          <ErrorBoundary><Suspense fallback={<Loading />}>
             <Routes>
               <Route path="/" element={<Landing />} />
               <Route path="/login" element={<Login />} />
@@ -73,6 +83,8 @@ export default function App() {
                 <Route path="documents/:id" element={<DocumentDetail />} />
                 <Route path="workspace" element={<Workspace />} />
                 <Route path="workspace/:id" element={<Workspace />} />
+                <Route path="research/multilingual" element={<MultilingualResearch />} />
+                <Route path="research/citation-graph" element={<CorpusCitationGraph />} />
                 <Route path="research" element={<Research />} />
                 <Route path="research/:tab" element={<Research />} />
                 <Route path="drafting" element={<Drafting />} />
@@ -82,6 +94,12 @@ export default function App() {
                 <Route path="evidence-management" element={<EvidenceManagement />} />
                 <Route path="restricted-access" element={<Protected role={["advocate", "admin"]}><AccessRequests /></Protected>} />
                 <Route path="judge-assignments" element={<Protected role="admin"><JudgeAssignments /></Protected>} />
+                <Route path="advocate/knowledge-exchange" element={<Protected role={["advocate", "researcher", "admin"]}><KnowledgeExchange /></Protected>} />
+                <Route path="advocate/document-anonymization" element={<Protected role={["advocate", "admin"]}><DocumentAnonymization /></Protected>} />
+                <Route path="advocate/conflict-check" element={<Protected role="advocate"><ConflictCheck /></Protected>} />
+                <Route path="corpus" element={<Protected role="admin"><CorpusAdmin /></Protected>} />
+                <Route path="conflict-reviews" element={<Protected role="admin"><ConflictReviews /></Protected>} />
+                <Route path="feedback" element={<Protected role="admin"><FeedbackAdmin /></Protected>} />
                 <Route path="judge" element={<Protected role="judge"><Outlet /></Protected>}>
                   <Route index element={<Navigate to="dashboard" replace />} />
                   <Route path="dashboard" element={<JudgeDashboard />} />
@@ -103,7 +121,7 @@ export default function App() {
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
-          </Suspense>
+          </Suspense></ErrorBoundary>
         </BrowserRouter>
       </AuthProvider>
     </PrefsProvider>

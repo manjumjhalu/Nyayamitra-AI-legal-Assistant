@@ -1,4 +1,5 @@
-import { Html, OrbitControls, RoundedBox } from "@react-three/drei";
+import { OrbitControls, RoundedBox } from "@react-three/drei";
+import { LabelLayer, SafeHtml } from "./LabelLayer";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useRef, useState } from "react";
 import * as THREE from "three";
@@ -27,12 +28,12 @@ function Bar({ x, h, label, value, delay, animate }: { x: number; h: number; lab
             emissive="#4a3b1f" emissiveIntensity={hover ? 0.6 : 0.25} />
         </RoundedBox>
       </group>
-      <Html position={[0, h + 0.35, 0]} center distanceFactor={7} style={{ pointerEvents: "none" }}>
+      <SafeHtml position={[0, h + 0.35, 0]} center distanceFactor={7} style={{ pointerEvents: "none" }}>
         <div style={{ font: "500 13px Manrope", color: "#f3eee3", textAlign: "center", whiteSpace: "nowrap" }}>{value}</div>
-      </Html>
-      <Html position={[0, -0.32, 0.4]} center distanceFactor={7} style={{ pointerEvents: "none" }}>
+      </SafeHtml>
+      <SafeHtml position={[0, -0.32, 0.4]} center distanceFactor={7} style={{ pointerEvents: "none" }}>
         <div style={{ font: "500 10px JetBrains Mono", letterSpacing: "0.12em", textTransform: "uppercase", color: "#a39d91", whiteSpace: "nowrap" }}>{label}</div>
-      </Html>
+      </SafeHtml>
     </group>
   );
 }
@@ -77,10 +78,10 @@ export default function DataTowers({ data, height = 300 }: { data: Tower[]; heig
     );
   }
   return (
-    <div style={{ height }}>
+    <LabelLayer height={height}>
       <Canvas camera={{ position: [0, 3.2, 6.4], fov: 40 }} dpr={[1, 1.5]} frameloop={reducedMotion ? "demand" : "always"}>
         <Scene data={data} animate={!reducedMotion} />
       </Canvas>
-    </div>
+    </LabelLayer>
   );
 }

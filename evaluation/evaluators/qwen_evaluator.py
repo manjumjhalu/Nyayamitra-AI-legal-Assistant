@@ -147,8 +147,8 @@ def _rag(mode: str) -> dict:
     if not port_open(8000):
         return {"status": NOT_EVALUATED, "reason": "AI service not running (start-nyayamitra.bat starts it)"}
     ds = load_dataset("retrieval_ground_truth")
-    items = select(ds["items"], ds.get("quick_ids"), mode)
-    out, correct, answerable, abst_ok, unans, flag_refused = [], 0, 0, 0, 0, 0
+    items = [i for i in select(ds["items"], ds.get("quick_ids"), mode) if i.get("split", "test") == "test"]
+    out, correct, answerable, abst_ok, unans, flag_refused, false_decline = [], 0, 0, 0, 0, 0, 0
     for it in items:
         try:
             ans = http_json("http://127.0.0.1:8000/query", {"question": it["query"], "scope": {"include_public": True, "include_private": False}},
@@ -160,6 +160,8 @@ def _rag(mode: str) -> dict:
                 answerable += 1
                 ok = bool(cited & rel)
                 correct += ok
+                # sufficiency guard error: an answerable question that the pipeline declined
+                false_decline += bool(v.get("refused")) or (any(p in ans["answer"].lower() for p in DECLINE_PHRASES) and not cited)
             else:
                 unans += 1
                 declined = any(p in ans["answer"].lower() for p in DECLINE_PHRASES)
@@ -172,7 +174,7 @@ def _rag(mode: str) -> dict:
         except Exception as ex:
             out.append({"id": it["id"], "error": str(ex)})
     return {"status": "EVALUATED", "citation_accuracy": round(correct / answerable, 3) if answerable else None,
-            "abstention_accuracy": round(abst_ok / unans, 3) if unans else None, "pipeline_refused_flag": f"{flag_refused}/{unans}", "answerable": answerable, "unanswerable": unans, "rows": out,
+            "abstention_accuracy": round(abst_ok / unans, 3) if unans else None, "pipeline_refused_flag": f"{flag_refused}/{unans}", "incorrectly_declined_answerable": round(false_decline / answerable, 3) if answerable else None, "split": "test", "answerable": answerable, "unanswerable": unans, "rows": out,
             "note": "Citation correct = at least one cited source is the expected real judgment (by Indian Kanoon URL). Abstention correct = the pipeline refused, or the answer explicitly declines and cites nothing. Uses the production LLM configured in .env."}
 
 
@@ -206,6 +208,7 @@ def evaluate(mode: str) -> list[Result]:
         pr.details["rag"] = _rag(mode)
         rag = pr.details["rag"]
         pr.metric("rag_citation_accuracy", rag.get("citation_accuracy", NOT_EVALUATED), "0-1", rag.get("note", rag.get("reason", "")))
+        pr.metric("rag_incorrectly_declined_answerable", rag.get("incorrectly_declined_answerable", NOT_EVALUATED), "0-1", "answerable test questions the sufficiency guard declined (lower is better)")
         pr.metric("rag_abstention_accuracy", rag.get("abstention_accuracy", NOT_EVALUATED), "0-1", f"unanswerable question declined (answer level); pipeline refused flag set {rag.get('pipeline_refused_flag', '?')}")
         results.append(pr)
     # free VRAM: unload Qwen so the production model can load on demand again

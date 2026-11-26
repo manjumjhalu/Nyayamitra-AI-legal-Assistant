@@ -170,6 +170,57 @@ async def judge_draft_section(body: DraftAssistIn):
         raise HTTPException(409, str(e))
 
 
+class AnonIn(BaseModel):
+    page_texts: list[dict] = Field(max_length=5000)
+    mask_types: list[str] | None = None
+    custom_terms: list[str] = Field(default_factory=list, max_length=200)
+    keep_values: list[str] = Field(default_factory=list, max_length=2000)
+    extra_values: list[dict] = Field(default_factory=list, max_length=500)
+    use_ner: bool = True
+
+
+@router.post("/anonymize")
+async def anonymize_doc(body: AnonIn):
+    from . import anonymize
+    return await anonymize.anonymize(body.page_texts, body.mask_types, body.custom_terms, body.keep_values, body.extra_values, body.use_ner)
+
+
+@router.post("/extract-pages")
+async def extract_pages(file: UploadFile = File(...), mime: str = Form(...), ocr_lang: Literal["auto", "en", "kn"] = Form("auto")):
+    """Original (unmasked) per-page text of a stored file, for anonymisation. Nothing is persisted here."""
+    import asyncio
+
+    from ..pipeline.extract import extract_image, extract_pdf
+    data = await file.read()
+    ex = await asyncio.to_thread(extract_pdf, data, False, ocr_lang) if mime == "application/pdf" else await asyncio.to_thread(extract_image, data, ocr_lang)
+    return {"pages": [{"page": p.page, "text": p.text, "method": p.method} for p in ex.pages], "page_count": ex.page_count, "ocr_pages": ex.ocr_pages}
+
+
+class TranslateIn(BaseModel):
+    text: str = Field(min_length=2, max_length=1000)
+
+
+@router.post("/multilingual/translate-query")
+async def ml_translate(body: TranslateIn):
+    from . import multilingual
+    return await multilingual.translate_query(body.text)
+
+
+class MlSummaryIn(BaseModel):
+    page_texts: list[dict] = Field(max_length=5000)
+    language: Literal["en", "kn", "hi"]
+    title: str = ""
+
+
+@router.post("/multilingual/summary")
+async def ml_summary(body: MlSummaryIn):
+    from . import multilingual
+    try:
+        return await multilingual.summarize(body.page_texts, body.language, body.title)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+
+
 class ReportIn(BaseModel):
     title: str = Field(min_length=1, max_length=300)
     subtitle: str = Field(default="", max_length=600)

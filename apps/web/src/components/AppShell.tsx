@@ -1,11 +1,13 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Brain, CalendarDays, FileText, Gavel, KeyRound, LayoutDashboard, NotebookPen, Scale, UsersRound, BadgeCheck, CalendarClock, Fingerprint, GitCompare, Activity, ArrowRightLeft, BarChart3, BookOpenText, Briefcase, Globe, Lightbulb, Network, Search, FileStack, Gauge, LogOut, Menu, MessagesSquare, Settings2, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
-import { useState } from "react";
+import { Database, EyeOff, Languages, MessageSquareHeart, Share2, Brain, CalendarDays, FileText, Gavel, KeyRound, LayoutDashboard, NotebookPen, Scale, UsersRound, BadgeCheck, CalendarClock, Fingerprint, GitCompare, Activity, ArrowRightLeft, BarChart3, BookOpenText, Briefcase, Globe, Lightbulb, Network, Search, FileStack, Gauge, LogOut, Menu, MessagesSquare, Settings2, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
+import { Suspense, useState } from "react";
+import ErrorBoundary from "./ErrorBoundary";
+import FeedbackWidget from "./FeedbackWidget";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { cx } from "../lib/format";
 import { usePrefs } from "../lib/prefs";
-import { Logo } from "./ui";
+import { Logo, Spinner } from "./ui";
 
 type NavItem = { to: string; label: string; icon: typeof Gauge; end?: boolean; adminOnly?: boolean; roles?: string[]; children?: { to: string; label: string; icon: typeof Gauge }[] };
 const NAV: NavItem[] = [
@@ -16,6 +18,8 @@ const NAV: NavItem[] = [
   { to: "/app/research", label: "Legal Research", icon: BookOpenText, children: [
     { to: "/app/research/search", label: "Search", icon: Search },
     { to: "/app/research/ikanoon", label: "Indian Kanoon", icon: Globe },
+    { to: "/app/research/multilingual", label: "Multilingual (ಕನ್ನಡ / हिन्दी)", icon: Languages },
+    { to: "/app/research/citation-graph", label: "Citation graph", icon: Network },
     { to: "/app/research/recommend", label: "Section recommender", icon: Lightbulb },
     { to: "/app/research/bridge", label: "BNS ⇄ IPC bridge", icon: ArrowRightLeft },
     { to: "/app/research/graph", label: "Knowledge graph", icon: Network },
@@ -26,7 +30,13 @@ const NAV: NavItem[] = [
   { to: "/app/document-comparison", label: "Document Comparison", icon: GitCompare },
   { to: "/app/citation-verification", label: "Citation Verification", icon: BadgeCheck },
   { to: "/app/evidence-management", label: "Evidence Management", icon: Fingerprint },
+  { to: "/app/advocate/knowledge-exchange", label: "Knowledge exchange", icon: Share2, roles: ["advocate", "researcher", "admin"] },
+  { to: "/app/advocate/document-anonymization", label: "Document anonymisation", icon: EyeOff, roles: ["advocate", "admin"] },
+  { to: "/app/advocate/conflict-check", label: "Conflict check", icon: Scale, roles: ["advocate"] },
   { to: "/app/restricted-access", label: "Restricted access", icon: KeyRound, roles: ["advocate", "admin"] },
+  { to: "/app/corpus", label: "Judgment corpus", icon: Database, adminOnly: true },
+  { to: "/app/conflict-reviews", label: "Conflict reviews", icon: Scale, adminOnly: true },
+  { to: "/app/feedback", label: "User feedback", icon: MessageSquareHeart, adminOnly: true },
   { to: "/app/judge-assignments", label: "Judge assignments", icon: UsersRound, adminOnly: true },
   { to: "/app/status", label: "AI Model Status", icon: Activity, adminOnly: true },
 ];
@@ -130,7 +140,8 @@ export default function AppShell() {
         <main className="mx-auto w-full max-w-[1500px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <AnimatePresence mode="wait">
             <motion.div key={loc.pathname.split("/").slice(0, 3).join("/")} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.25 }}>
-              <Outlet />
+              <ErrorBoundary resetKey={loc.pathname}><Suspense fallback={<div className="grid min-h-[40vh] place-items-center"><Spinner className="h-6 w-6" /></div>}><Outlet /></Suspense></ErrorBoundary>
+              <FeedbackWidget />
             </motion.div>
           </AnimatePresence>
         </main>

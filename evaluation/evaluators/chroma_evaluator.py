@@ -15,7 +15,7 @@ import shutil
 import time
 import uuid
 
-from metrics.metric_calculator import NOT_EVALUATED, latency_stats, mean, precision_at_k, recall_at_k, reciprocal_rank
+from metrics.metric_calculator import NOT_EVALUATED, latency_stats, mean, ndcg_at_k, precision_at_k, recall_at_k, reciprocal_rank
 
 from .common import EVAL_DIR, ROOT, Result, env, http_json, load_dataset, port_open, say, select
 
@@ -93,8 +93,9 @@ def _production(mode: str, r: Result) -> dict:
     h = http_json("http://127.0.0.1:8000/health", timeout=15)
     out["collections"] = h.get("vectors")
     ds = load_dataset("retrieval_ground_truth")
-    items = [i for i in select(ds["items"], ds.get("quick_ids"), mode) if i["relevant_urls"]]
-    lat, p1, p3, r5, rr, rows = [], [], [], [], [], []
+    # reported metrics use the TEST split only (dev queries are reserved for tuning)
+    items = [i for i in select(ds["items"], ds.get("quick_ids"), mode) if i["relevant_urls"] and i.get("split", "test") == "test"]
+    lat, p1, p3, p5, r5, r10, nd, rr, rows = [], [], [], [], [], [], [], [], []
     for it in items:
         t0 = time.perf_counter()
         res = http_json("http://127.0.0.1:8000/search", {"query": it["query"], "scope": {"include_public": True, "include_private": False},
@@ -102,13 +103,14 @@ def _production(mode: str, r: Result) -> dict:
         lat.append((time.perf_counter() - t0) * 1000)
         ranked = [d.get("source_url") for d in res["documents"]]
         rel = set(it["relevant_urls"])
-        p1.append(precision_at_k(ranked, rel, 1)), p3.append(precision_at_k(ranked, rel, 3))
-        r5.append(recall_at_k(ranked, rel, 5)), rr.append(reciprocal_rank(ranked, rel))
-        rows.append({"id": it["id"], "query": it["query"], "expected": it["case"],
+        p1.append(precision_at_k(ranked, rel, 1)), p3.append(precision_at_k(ranked, rel, 3)), p5.append(precision_at_k(ranked, rel, 5))
+        r5.append(recall_at_k(ranked, rel, 5)), r10.append(recall_at_k(ranked, rel, 10)), nd.append(ndcg_at_k(ranked, rel, 10)), rr.append(reciprocal_rank(ranked, rel))
+        rows.append({"id": it["id"], "split": it.get("split", "test"), "query": it["query"], "expected": it["case"],
                      "ranked": [f"{d.get('title', '')[:60]}" for d in res["documents"][:5]],
                      "rank_of_expected": next((k + 1 for k, u in enumerate(ranked) if u in rel), None)})
     if items:
-        out.update({"precision_at_1": round(mean(p1), 3), "precision_at_3": round(mean(p3), 3), "recall_at_5": round(mean(r5), 3),
+        out.update({"precision_at_1": round(mean(p1), 3), "precision_at_3": round(mean(p3), 3), "precision_at_5": round(mean(p5), 3), "recall_at_5": round(mean(r5), 3),
+                    "recall_at_10": round(mean(r10), 3), "ndcg_at_10": round(mean(nd), 3), "split": "test", "test_queries": len(items),
                     "mrr": round(mean(rr), 3), "query_latency": latency_stats(lat), "queries": rows,
                     "note": "document-level; hybrid dense+BM25 retrieval with cross-encoder reranking over the public knowledge base"})
     # private isolation, checked against document ownership in MongoDB
@@ -138,6 +140,32 @@ def _production(mode: str, r: Result) -> dict:
         r.error(f"private isolation check failed: {e}")
         out["isolation"] = {"pass": None, "error": str(e)}
     return out
+
+
+def _multilingual() -> dict:
+    """Hindi/Kannada queries → translation (AI service) → production retrieval; compared with the English query's expected judgment."""
+    if not port_open(8000):
+        return {"status": NOT_EVALUATED, "reason": "AI service not running"}
+    try:
+        ds = load_dataset("multilingual_queries")
+    except Exception as e:  # dataset missing
+        return {"status": NOT_EVALUATED, "reason": str(e)}
+    tok = {"x-internal-token": env().get("INTERNAL_SERVICE_TOKEN", "")}
+    hits, kept, rows = [], [], []
+    for it in ds["items"]:
+        tr = http_json("http://127.0.0.1:8000/modules/multilingual/translate-query", {"text": it["query"]}, tok, timeout=300)
+        eng = tr.get("english")
+        if not eng:
+            rows.append({"id": it["id"], "lang": it["lang"], "error": tr.get("warnings")}); hits.append(0.0); kept.append(0.0); continue
+        res = http_json("http://127.0.0.1:8000/search", {"query": eng, "scope": {"include_public": True, "include_private": False}, "top_k": 10, "group_by_doc": True}, tok, timeout=120)
+        ranked = [d.get("source_url") for d in res["documents"]]
+        rel = set(it["relevant_urls"])
+        hits.append(1.0 if any(u in rel for u in ranked[:10]) else 0.0)
+        kept.append(0.0 if tr.get("warnings") else 1.0)
+        rows.append({"id": it["id"], "lang": it["lang"], "query": it["query"], "english": eng, "warnings": tr.get("warnings"),
+                     "rank_of_expected": next((k + 1 for k, u in enumerate(ranked) if u in rel), None)})
+    return {"status": "EVALUATED", "hit_at_10": round(mean(hits), 3), "references_preserved": round(mean(kept), 3), "rows": rows,
+            "note": f"{len(rows)} developer-written hi/kn queries (smoke test, not a validated benchmark)"}
 
 
 def evaluate(mode: str) -> Result:
@@ -171,6 +199,13 @@ def evaluate(mode: str) -> Result:
         r.metric("production_retrieval_precision_at_1", prod.get("precision_at_1", NOT_EVALUATED), "0-1", "real Supreme Court judgments, document level")
         r.metric("production_retrieval_recall_at_5", prod.get("recall_at_5", NOT_EVALUATED), "0-1")
         r.metric("production_retrieval_mrr", prod.get("mrr", NOT_EVALUATED), "0-1")
+        r.metric("production_retrieval_recall_at_10", prod.get("recall_at_10", NOT_EVALUATED), "0-1", f"test split, {prod.get('test_queries', '?')} queries")
+        r.metric("production_retrieval_ndcg_at_10", prod.get("ndcg_at_10", NOT_EVALUATED), "0-1", "binary relevance, test split")
+        r.metric("production_retrieval_precision_at_5", prod.get("precision_at_5", NOT_EVALUATED), "0-1", "one relevant judgment per query, so the maximum is 0.2")
+        ml = _multilingual()
+        r.details["multilingual"] = ml
+        r.metric("multilingual_hit_at_10", ml.get("hit_at_10", NOT_EVALUATED), "0-1", ml.get("note", ml.get("reason", "")))
+        r.metric("multilingual_reference_preservation", ml.get("references_preserved", NOT_EVALUATED), "0-1", "share of translations that kept every section/number")
         r.metric("production_search_latency_ms", (prod.get("query_latency") or {}).get("avg_ms", NOT_EVALUATED), "ms", "hybrid search + reranker, via HTTP")
         iso = prod.get("isolation", {})
         r.metric("private_isolation", "PASS" if iso.get("pass") else ("NOT EVALUATED" if iso.get("pass") is None else "FAIL"), "",

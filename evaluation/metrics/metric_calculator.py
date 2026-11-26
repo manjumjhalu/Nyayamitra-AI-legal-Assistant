@@ -59,6 +59,19 @@ def reciprocal_rank(ranked: list, relevant: set) -> float:
     return 0.0
 
 
+def ndcg_at_k(ranked: list, relevant: set, k: int) -> float:
+    """Binary-relevance nDCG@k (each relevant item counted once)."""
+    import math
+
+    seen, dcg = set(), 0.0
+    for i, x in enumerate(ranked[:k], 1):
+        if x in relevant and x not in seen:
+            seen.add(x)
+            dcg += 1.0 / math.log2(i + 1)
+    ideal = sum(1.0 / math.log2(i + 1) for i in range(1, min(len(relevant), k) + 1))
+    return dcg / ideal if ideal else 0.0
+
+
 def hit_at_k(ranked: list, relevant: set, k: int) -> float:
     return 1.0 if any(x in relevant for x in ranked[:k]) else 0.0
 

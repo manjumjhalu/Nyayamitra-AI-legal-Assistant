@@ -82,6 +82,7 @@ const documentSchema = new Schema(
     previousVersionId: { type: ObjectId, ref: "Document" },
     source: { type: String, default: "upload", maxlength: 300 }, // provenance: upload | sci.gov.in URL | dataset name …
     sourceUrl: { type: String, maxlength: 1000 },
+    retrievedAt: Date,           // when the material was fetched from its external source (provenance)
     court: { type: String, maxlength: 200 },
     year: Number,
     language: String,
@@ -737,6 +738,139 @@ const restrictedAuditSchema = new Schema(
   { timestamps: false },
 );
 
+/* ================= Knowledge exchange, anonymisation, sharing, conflicts, feedback ================= */
+/** Anonymised derivative of a case document. The original file and text are never modified. */
+const anonymizationSchema = new Schema(
+  {
+    orgId: { type: ObjectId, ref: "Organization", required: true, index: true },
+    ownerId: { type: ObjectId, ref: "User", required: true, index: true },
+    documentId: { type: ObjectId, ref: "Document", required: true, index: true },
+    caseId: { type: ObjectId, ref: "Case" },
+    documentTitle: String,
+    sourceSha256: String,                                   // hash of the original the anonymisation was made from
+    status: { type: String, enum: ["draft", "approved", "superseded"], default: "draft", index: true },
+    config: { maskTypes: [String], customTerms: [String] },
+    keepValues: [String],                                   // reviewer: do not mask
+    extraValues: [{ _id: false, text: String, type: { type: String } }], // reviewer: additionally mask
+    originalPages: { type: [Schema.Types.Mixed], select: false },
+    anonymizedPages: { type: [Schema.Types.Mixed], select: false },
+    result: Schema.Types.Mixed,                             // entities, summary, confidence, residual identifiers, engine
+    approvedBy: { type: ObjectId, ref: "User" },
+    approvedAt: Date,
+    history: [{ _id: false, at: Date, userId: { type: ObjectId, ref: "User" }, action: String, detail: Schema.Types.Mixed }],
+  },
+  opts,
+);
+
+export const CONTRIBUTION_KINDS = ["case_summary", "argument", "citation", "research_note", "document"] as const;
+const contributionSchema = new Schema(
+  {
+    ownerId: { type: ObjectId, ref: "User", required: true, index: true },
+    orgId: { type: ObjectId, ref: "Organization", required: true },
+    kind: { type: String, enum: CONTRIBUTION_KINDS, required: true },
+    title: { type: String, required: true, trim: true, maxlength: 300 },
+    summary: { type: String, maxlength: 4000, default: "" },
+    body: { type: String, maxlength: 60000, default: "" },
+    legalIssues: [{ type: String, maxlength: 300 }],
+    statutes: [{ type: String, maxlength: 60 }],
+    citations: [{ type: String, maxlength: 300 }],
+    court: { type: String, maxlength: 200 },
+    caseType: { type: String, maxlength: 40 },
+    year: Number,
+    anonymizationId: { type: ObjectId, ref: "Anonymization" }, // required for kind "document"
+    // private to the contributor and the conflict engine; never returned to other users
+    sourceCaseId: { type: ObjectId, ref: "Case", select: false },
+    sourceParties: { type: { client: String, opposingParty: String, firNumber: String, caseNumber: String }, select: false },
+    visibility: { type: String, enum: ["open", "restricted"], default: "restricted" },
+    status: { type: String, enum: ["draft", "published", "withdrawn"], default: "draft", index: true },
+    synthetic: { type: Boolean, default: false },
+    piiCheck: { checkedAt: Date, detected: Number, residual: Number, engine: String },
+    ownerConfirmation: { at: Date, text: String },
+    publishedAt: Date,
+    views: { type: Number, default: 0 },
+  },
+  opts,
+);
+contributionSchema.index({ title: "text", summary: "text", body: "text", legalIssues: "text", statutes: "text" });
+contributionSchema.index({ status: 1, kind: 1, caseType: 1, court: 1 });
+
+const shareRequestSchema = new Schema(
+  {
+    contributionId: { type: ObjectId, ref: "KnowledgeContribution", required: true, index: true },
+    requesterId: { type: ObjectId, ref: "User", required: true, index: true },
+    ownerId: { type: ObjectId, ref: "User", required: true, index: true },
+    reason: { type: String, required: true, maxlength: 2000 },
+    status: { type: String, enum: ["pending", "needs_conflict_review", "blocked_conflict", "approved", "rejected", "withdrawn"], default: "pending", index: true },
+    conflictCheckId: { type: ObjectId, ref: "ConflictCheck" },
+    decisionNote: { type: String, maxlength: 2000 },
+    decidedAt: Date,
+    shareId: { type: ObjectId, ref: "DocumentShare" },
+  },
+  opts,
+);
+
+/** Time-limited, scoped access. The signed token only identifies the share; every use is re-validated here. */
+const documentShareSchema = new Schema(
+  {
+    contributionId: { type: ObjectId, ref: "KnowledgeContribution", required: true, index: true },
+    ownerId: { type: ObjectId, ref: "User", required: true, index: true },
+    granteeId: { type: ObjectId, ref: "User", required: true, index: true },
+    requestId: { type: ObjectId, ref: "ShareRequest" },
+    jti: { type: String, required: true, unique: true },
+    expiresAt: { type: Date, required: true },
+    allowDownload: { type: Boolean, default: false },
+    revokedAt: Date,
+    revokedBy: { type: ObjectId, ref: "User" },
+    revokeReason: String,
+  },
+  opts,
+);
+const shareAccessLogSchema = new Schema(
+  {
+    shareId: { type: ObjectId, ref: "DocumentShare", index: true },
+    contributionId: { type: ObjectId, ref: "KnowledgeContribution", index: true },
+    userId: { type: ObjectId, ref: "User" },
+    action: { type: String, required: true }, // view | download | denied
+    reason: String,
+    ip: String,
+    at: { type: Date, default: () => new Date(), index: true },
+  },
+  { timestamps: false },
+);
+
+const conflictCheckSchema = new Schema(
+  {
+    requesterId: { type: ObjectId, ref: "User", required: true, index: true },
+    contributionId: { type: ObjectId, ref: "KnowledgeContribution" },
+    purpose: { type: String, enum: ["self_check", "share_request"], required: true },
+    input: Schema.Types.Mixed,
+    result: { type: String, enum: ["clear", "possible", "conflict"], required: true },
+    matches: [Schema.Types.Mixed],
+    review: {
+      status: { type: String, enum: ["none", "requested", "confirmed", "dismissed"], default: "none" },
+      requestedNote: String, reviewerId: { type: ObjectId, ref: "User" }, note: String, at: Date,
+    },
+  },
+  opts,
+);
+
+export const FEEDBACK_AREAS = ["search", "answer", "citation", "judgment_discovery", "document_processing", "error_report", "general"] as const;
+const feedbackSchema = new Schema(
+  {
+    userId: { type: ObjectId, ref: "User", required: true, index: true },
+    role: String,
+    area: { type: String, enum: FEEDBACK_AREAS, required: true, index: true },
+    rating: { type: Number, min: 1, max: 5 },
+    foundRelevant: Boolean,
+    minutesSpent: { type: Number, min: 0, max: 1440 },
+    citationsCorrect: { type: String, enum: ["all", "some", "none", "not_checked"] },
+    comment: { type: String, maxlength: 4000 },
+    context: { path: String, resourceType: String, resourceId: String },
+    status: { type: String, enum: ["new", "triaged", "resolved"], default: "new" },
+  },
+  { timestamps: { createdAt: true, updatedAt: false } },
+);
+
 const counterSchema = new Schema({ _id: { type: String, required: true }, seq: { type: Number, default: 0 } }, { timestamps: false });
 
 export const Organization = mongoose.model("Organization", organizationSchema, "organizations");
@@ -778,6 +912,13 @@ export const JudicialDraftVersion = mongoose.model("JudicialDraftVersion", judic
 export const JudicialAnalysis = mongoose.model("JudicialAnalysis", judicialAnalysisSchema, "judicial_analyses");
 export const RestrictedAccessRequest = mongoose.model("RestrictedAccessRequest", restrictedRequestSchema, "restricted_access_requests");
 export const RestrictedPermission = mongoose.model("RestrictedPermission", restrictedPermissionSchema, "restricted_document_permissions");
+export const Anonymization = mongoose.model("Anonymization", anonymizationSchema, "anonymizations");
+export const KnowledgeContribution = mongoose.model("KnowledgeContribution", contributionSchema, "knowledge_contributions");
+export const ShareRequest = mongoose.model("ShareRequest", shareRequestSchema, "share_requests");
+export const DocumentShare = mongoose.model("DocumentShare", documentShareSchema, "document_shares");
+export const ShareAccessLog = mongoose.model("ShareAccessLog", shareAccessLogSchema, "share_access_logs");
+export const ConflictCheck = mongoose.model("ConflictCheck", conflictCheckSchema, "conflict_checks");
+export const Feedback = mongoose.model("Feedback", feedbackSchema, "feedback");
 export const RestrictedAuditLog = mongoose.model("RestrictedAuditLog", restrictedAuditSchema, "restricted_document_audit_logs");
 
 export type UserDoc = InferSchemaType<typeof userSchema> & { _id: Types.ObjectId };

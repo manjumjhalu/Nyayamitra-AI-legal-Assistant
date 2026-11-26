@@ -1,0 +1,42 @@
+{
+ "name": "multilingual_queries",
+ "provenance": "Hindi and Kannada versions of test-split English queries, written by the developer (not professionally translated) to evaluate query translation for retrieval. Expected judgment = the English query's labelled judgment. Treat as a smoke test, not a validated multilingual benchmark.",
+ "items": [
+  {
+   "id": "m1",
+   "lang": "hi",
+   "query": "धारा 41 सीआरपीसी के तहत गिरफ्तारी से पहले पुलिस द्वारा भरी जाने वाली चेकलिस्ट",
+   "english_of": "r7",
+   "relevant_urls": [
+    "https://indiankanoon.org/doc/2982624/"
+   ]
+  },
+  {
+   "id": "m2",
+   "lang": "hi",
+   "query": "क्या धारा 438 के तहत अग्रिम जमानत मुकदमे के अंत तक जारी रहती है",
+   "english_of": "r15",
+   "relevant_urls": [
+    "https://indiankanoon.org/doc/123660783/"
+   ]
+  },
+  {
+   "id": "m3",
+   "lang": "kn",
+   "query": "ಮಾಹಿತಿ ತಂತ್ರಜ್ಞಾನ ಕಾಯ್ದೆಯ ಸೆಕ್ಷನ್ 66A ಅಸಂವಿಧಾನಿಕ ಎಂದು ಏಕೆ ಘೋಷಿಸಲಾಯಿತು",
+   "english_of": "r2",
+   "relevant_urls": [
+    "https://indiankanoon.org/doc/110813550/"
+   ]
+  },
+  {
+   "id": "m4",
+   "lang": "kn",
+   "query": "ಹಿಂದೂ ಉತ್ತರಾಧಿಕಾರ ಕಾಯ್ದೆ ಸೆಕ್ಷನ್ 6 ರ ಅಡಿಯಲ್ಲಿ ಮಗಳ ಸಹಭಾಗಿತ್ವದ ಹಕ್ಕು",
+   "english_of": "r14",
+   "relevant_urls": [
+    "https://indiankanoon.org/doc/67965481/"
+   ]
+  }
+ ]
+}

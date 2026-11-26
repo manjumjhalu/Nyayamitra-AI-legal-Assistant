@@ -1,4 +1,5 @@
-import { Html, OrbitControls } from "@react-three/drei";
+import { OrbitControls } from "@react-three/drei";
+import { LabelLayer, SafeHtml } from "./LabelLayer";
 import { Canvas } from "@react-three/fiber";
 import { useMemo, useState } from "react";
 import * as THREE from "three";
@@ -44,6 +45,11 @@ function layout(nodes: GNode[], links: GLink[]) {
       p.addScaledVector(F[i], cool);
     });
   }
+  // fit the finished layout inside the camera's view: sparse graphs (few links) otherwise drift out of frame
+  const centre = P.reduce((acc, p) => acc.add(p), new THREE.Vector3()).multiplyScalar(1 / Math.max(1, P.length));
+  P.forEach((p) => p.sub(centre));
+  const maxR = Math.max(1e-6, ...P.map((p) => p.length()));
+  if (maxR > 4.2 || maxR < 1.5) P.forEach((p) => p.multiplyScalar(4.2 / maxR));
   return { P, L };
 }
 
@@ -76,11 +82,11 @@ function GraphScene({ nodes, links, onSelect, selected }: { nodes: GNode[]; link
               <meshStandardMaterial color={COLORS[n.type]} emissive={COLORS[n.type]} emissiveIntensity={active ? 0.9 : 0.25} metalness={0.5} roughness={0.35} />
             </mesh>
             {(active || n.type === "document" || n.type === "case" || (n.weight ?? 0) >= 2) && (
-              <Html distanceFactor={9} position={[0, r + 0.18, 0]} center style={{ pointerEvents: "none" }}>
+              <SafeHtml distanceFactor={9} position={[0, r + 0.18, 0]} center style={{ pointerEvents: "none" }}>
                 <div style={{ font: "500 11px Manrope", color: "#f3eee3", background: "rgba(12,12,14,.85)", border: "1px solid rgba(212,183,124,.3)", padding: "3px 8px", borderRadius: 6, whiteSpace: "nowrap", maxWidth: 260, overflow: "hidden", textOverflow: "ellipsis" }}>
                   {n.type === "document" && !active ? n.label.replace(/ on \d{1,2} \w+, \d{4}$/, "").slice(0, 34) : n.label}
                 </div>
-              </Html>
+              </SafeHtml>
             )}
           </group>
         );
@@ -106,11 +112,11 @@ export default function Graph3D({ nodes, links, height = 520, onSelect, selected
     );
   }
   return (
-    <div style={{ height }}>
+    <LabelLayer height={height}>
       <Canvas camera={{ position: [0, 0, 11], fov: 50 }} dpr={[1, 1.5]} onPointerMissed={() => onSelect(null)}>
         <GraphScene nodes={nodes} links={links} onSelect={onSelect} selected={selected} />
       </Canvas>
-    </div>
+    </LabelLayer>
   );
 }
 

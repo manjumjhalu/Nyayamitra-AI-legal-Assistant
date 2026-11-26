@@ -58,6 +58,17 @@ Model evaluation for reviews: double-click **`RUN_EVALUATION.bat`** (QUICK or FU
 | **Citation Verification** `/app/citation-verification` | Extracts cited cases and statutes from a judgment, verifies each against the public repository and Indian Kanoon (paid calls need confirmation), treatment from the citing sentence, cited-by lists, 3D citation graph, report | Rules, InLegal-SBERT (similar judgments), Indian Kanoon API |
 | **Evidence Management** `/app/evidence-management` | Multi-file upload (PDF, images, audio, video), SHA-256, encrypted versioned storage (no deletion or silent replacement), access log, hash-chained chain of custody, integrity checks, transfers, links to case documents with a relationship map, ID/category/date/semantic search | PaddleOCR, Qwen vision, faster-whisper large-v3 (local), ffprobe/ffmpeg, OpenNyAI NER, ChromaDB |
 
+### Knowledge exchange, anonymisation, sharing and research extensions
+
+Advocates can share what worked in concluded matters (**Knowledge exchange**), anonymise documents before sharing
+(**Document anonymisation**: OpenNyAI NER + identifier detection, placeholders such as `[PERSON_1]`, manual correction,
+approval, original never modified), grant **time-limited, signed, revocable access** to restricted contributions after a
+**conflict-of-interest check**, and run a **Conflict check** before taking a brief. Research adds **Multilingual**
+(Kannada/Hindi queries, regional-language summaries) and a corpus **Citation graph**; admins get **Judgment corpus**
+(provenance, Indian Kanoon batch import), **Conflict reviews** and **User feedback**. The BNS⇄IPC bridge now covers
+IEA⇄BSA with relationship types. Details: [FEATURE_COMPLETION_REPORT.md](FEATURE_COMPLETION_REPORT.md),
+architecture of record: [ARCHITECTURE.md](ARCHITECTURE.md), API: [docs/API_KNOWLEDGE.md](docs/API_KNOWLEDGE.md).
+
 ### Judge Workspace
 
 Judges get a dedicated workspace (`/app/judge/*`: dashboard, assigned cases, AI case intelligence, document review with
