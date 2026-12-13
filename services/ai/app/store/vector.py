@@ -17,6 +17,7 @@ from ..config import get_settings
 PUBLIC = "public_legal"
 PRIVATE = "private_legal"
 EVIDENCE = "evidence_private"  # case evidence text (Evidence Management); org-scoped exactly like PRIVATE
+STATUTES = "statutes_public"  # bare-act sections (BNS/BNSS/BSA, repealed IPC/IEA) from India Code; public, read-only
 _lock = threading.Lock()
 _client = None
 
@@ -36,7 +37,7 @@ def client():
 
 
 def collection(name: str):
-    if name not in (PUBLIC, PRIVATE, EVIDENCE):
+    if name not in (PUBLIC, PRIVATE, EVIDENCE, STATUTES):
         raise ValueError(f"unknown collection {name}")
     return client().get_or_create_collection(name=name, metadata={"hnsw:space": "cosine"}, embedding_function=None)
 
@@ -127,4 +128,4 @@ def update_document_meta(coll: str, doc_id: str, org_id: str | None, patch: dict
 
 
 def stats() -> dict:
-    return {name: collection(name).count() for name in (PUBLIC, PRIVATE)}
+    return {name: collection(name).count() for name in (PUBLIC, PRIVATE, STATUTES)}

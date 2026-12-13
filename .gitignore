@@ -30,3 +30,12 @@ evaluation/reports/*
 evaluation/logs/*
 !evaluation/logs/.gitkeep
 evaluation/.tmp_chroma_*/
+
+# open-india-law dataset (CC BY 4.0, large) and generated training pairs
+data/open-india-law/
+training/oil/work/
+
+# Statute text extracted from open-india-law, and research-paper experiment outputs (regenerable)
+data/statutes/
+research-paper/pilot/out/
+research-paper/render/

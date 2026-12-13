@@ -96,9 +96,7 @@ def test_relative_evidence_gate():
 
 
 def test_abstention_is_not_scored_as_hallucination():
-    from app.rag.answer import NO_EVIDENCE
-
-    v = verify_answer(NO_EVIDENCE, [])
+    v = verify_answer("The available sources do not contain sufficient information to answer this.", [])
     assert v["confidence"] == "abstained" and v["groundedness"] is None and not v["warnings"]
 
 
@@ -118,15 +116,47 @@ def test_partial_refusal_and_wrapped_citations():
     assert v["refused"] is False and v["partial_refusal"] is True and v["groundedness"] == 1.0
 
 
-def test_small_talk_is_answered_without_retrieval():
-    import asyncio
+def test_conversational_messages_skip_retrieval(monkeypatch):
+    """Greetings and questions about the app go straight to the model (no document search); legal questions never do."""
+    import app.rag.answer as A
 
-    from app.rag.answer import answer, small_talk
-
-    assert small_talk("hi").startswith("Hello!")
-    assert small_talk("Namaskara") and small_talk("thank you") and small_talk("what can you do")
-    # anything that looks like a real legal question must go to retrieval
+    for q in ["hi", "Namaskara", "thank you", "what can you do", "Can tell about this project"]:
+        assert A.is_conversational(q)
     for q in ["hi, what is section 438", "hello what was the bail order", "Was the FIR quashed?", "hi there can you summarise the judgment in detail please"]:
-        assert small_talk(q) is None
-    out = asyncio.run(answer("hi", Scope(include_public=False, org_id="orgA")))
-    assert out["sources"] == [] and out["verification"]["confidence"] == "conversational" and "[S1]" in out["answer"]
+        assert not A.is_conversational(q)
+
+    class FakeLLM:
+        async def chat(self, messages, **kw):
+            assert "SOURCES:" not in messages[-1]["content"]
+            return {"text": "Hello! Ask me about a case."}
+
+    monkeypatch.setattr(A, "get_llm", lambda model=None: FakeLLM())
+    out = asyncio.run(A.answer("hi", Scope(include_public=False, org_id="orgA")))
+    assert out["sources"] == [] and out["verification"]["confidence"] == "conversational"
+
+
+def test_general_part_is_labelled_and_dropped_when_sources_answer():
+    from app.rag.answer import finalize
+
+    src = [{"text": "Whoever commits murder shall be punished with death or imprisonment for life, and shall also be liable to fine."}]
+    cited = "Whoever commits murder shall be punished with death or imprisonment for life [S1]."
+    general = "\n\nGeneral answer (not from the sources): Section 302 of the Indian Penal Code applied earlier."
+    assert finalize(cited + general) == cited                      # sources answered: no unverified addition
+    gap = "The sources do not mention the limitation period."
+    v = verify_answer(finalize(gap + general), src)
+    assert v["general"] is True and v["confidence"] == "general"   # kept, but labelled
+    assert any("IPC 302" in w and "BNS 103" in w for w in v["warnings"])  # old section number corrected from the bridge
+
+
+def test_strict_mode_abstains_without_calling_the_model(monkeypatch):
+    import app.rag.answer as A
+
+    monkeypatch.setattr(A, "prepare", lambda q, s, top_k=None: {"hits": [], "context": "", "diagnostics": {}})
+
+    class NoLLM:
+        async def chat(self, *a, **k):
+            raise AssertionError("the model must not be called without evidence in strict mode")
+
+    monkeypatch.setattr(A, "get_llm", lambda model=None: NoLLM())
+    out = asyncio.run(A.answer("What is the penalty under foreign patent law?", Scope(), allow_general=False))
+    assert out["verification"]["refused"] is True and out["llm"] is None

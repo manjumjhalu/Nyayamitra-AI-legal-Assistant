@@ -96,7 +96,7 @@ async def run_rag(items: list[dict], scope: Scope, model: str | None = None) -> 
     rows, lat, gpu_peak = [], [], 0
     for it in items:
         t0 = time.perf_counter()
-        out = await answer(it["q"], scope, None, model)
+        out = await answer(it["q"], scope, None, model, allow_general=False)  # benchmarks stay strict
         lat.append((time.perf_counter() - t0) * 1000)
         g = gpu_memory_mb()
         if g:

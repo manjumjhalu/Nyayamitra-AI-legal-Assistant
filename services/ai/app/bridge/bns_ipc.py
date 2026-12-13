@@ -42,5 +42,34 @@ def lookup(ref: str, overrides: list[dict] | None = None) -> list[dict]:
     return out
 
 
+_STOP = {"punishment", "section", "sections", "under", "what", "which", "criminal", "code", "offence", "offences", "india",
+          "indian", "with", "from", "about", "explain", "there", "their", "this", "that", "when", "where", "does", "provision",
+          "person", "court", "laws", "new", "old", "act", "tell", "give", "into"}
+
+
+def rows_for_question(question: str, limit: int = 5) -> list[dict]:
+    """Bridge rows relevant to a question: rows for every section it names (either code), then rows whose subject
+    shares words with it (rarer words weigh more, so 'murder' beats 'evidence')."""
+    from ..pipeline.legal_refs import extract_sections  # local import: legal_refs is imported by this module's users
+
+    rows = []
+    for ref in extract_sections(question):
+        rows += lookup(ref.key())
+    words = {w for w in re.findall(r"[a-z]{4,}", question.lower()) if w not in _STOP}
+    if words:
+        maps = seed()["mappings"]
+        subjects = [set(re.findall(r"[a-z]{4,}", (r.get("subject") or "").lower())) for r in maps]
+        df = {w: sum(w in s for s in subjects) for w in words}
+        scored = [(sum(1 / df[w] for w in words & s), r) for s, r in zip(subjects, maps) if words & s]
+        rows += [r for _, r in sorted(scored, key=lambda x: -x[0])]
+    out, seen = [], set()
+    for r in rows:
+        k = (r.get("old"), r.get("new"))
+        if k not in seen:
+            seen.add(k)
+            out.append(r)
+    return out[:limit]
+
+
 def all_mappings(overrides: list[dict] | None = None) -> dict:
     return {"meta": seed()["_meta"], "mappings": (overrides or []) + seed()["mappings"]}

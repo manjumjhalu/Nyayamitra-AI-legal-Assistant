@@ -96,7 +96,8 @@ export default function CaseIntelligence() {
             {ans && (
               <div className="mt-4 space-y-3">
                 <div className="whitespace-pre-wrap text-sm text-ivory"><MessageSquareText className="mr-1 inline h-4 w-4 text-gold" />{ans.answer}</div>
-                {ans.verification && <p className="text-xs text-mist">Groundedness {Math.round((ans.verification.groundedness ?? 0) * 100)}%{ans.verification.refused ? " · the sources did not support an answer" : ""}{ans.verification.unsupported_citations?.length ? ` · unsupported citations: ${ans.verification.unsupported_citations.join(", ")}` : ""}</p>}
+                {ans.verification?.general && <p className="text-xs text-caution">{ans.verification.cited_sources?.length ? "Part of this answer is general knowledge, not from the case documents. Verify before relying on it." : "General answer from the model, not from the case documents. Verify before relying on it."}</p>}
+                {ans.verification && ans.verification.groundedness != null && <p className="text-xs text-mist">Groundedness {Math.round((ans.verification.groundedness ?? 0) * 100)}%{ans.verification.refused ? " · the sources did not support an answer" : ""}{ans.verification.unsupported_citations?.length ? ` · unsupported citations: ${ans.verification.unsupported_citations.join(", ")}` : ""}</p>}
                 {ans.sources?.length > 0 && <ul className="space-y-1 text-xs">{ans.sources.map((s2: any, i: number) => (
                   <li key={i} className="text-mist"><b className="text-gold-soft">[{s2.ref ?? `S${i + 1}`}]</b> <Link className="hover:text-ivory" to={`/app/judge/document-review?doc=${s2.doc_id}&page=${s2.page_start}`}>{s2.title} · p.{s2.page_start}</Link></li>))}</ul>}
               </div>

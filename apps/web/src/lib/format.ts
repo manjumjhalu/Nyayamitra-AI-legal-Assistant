@@ -2,6 +2,7 @@ export const DOC_TYPE_LABEL: Record<string, string> = {
   fir: "FIR",
   charge_sheet: "Charge sheet",
   judgment: "Judgment",
+  statute: "Bare act (India Code)",
   bail_application: "Bail application",
   petition: "Petition",
   legal_notice: "Legal notice",

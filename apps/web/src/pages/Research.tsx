@@ -87,7 +87,9 @@ function SearchTab() {
             {res.documents.map((d: any) => (
               <div key={d.doc_id} className="glass rounded-2xl p-5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <Link to={`/app/documents/${d.doc_id}`} className="font-display text-2xl hover:text-gold-soft">{d.title}</Link>
+                  {d.doc_type === "statute"
+                    ? <span className="font-display text-2xl">{d.title}</span>
+                    : <Link to={`/app/documents/${d.doc_id}`} className="font-display text-2xl hover:text-gold-soft">{d.title}</Link>}
                   <span className="chip chip-gold">{d.repo === "public" ? "Public" : "Case file"}{d.doc_type ? ` · ${DOC_TYPE_LABEL[d.doc_type] ?? d.doc_type}` : ""}</span>
                 </div>
                 <div className="text-xs text-dim">{[d.court, d.decision_date ?? d.year, d.case_number].filter(Boolean).join(" · ")}
@@ -95,7 +97,7 @@ function SearchTab() {
                 <ul className="mt-3 space-y-2">
                   {d.passages.slice(0, 3).map((p: any) => (
                     <li key={p.chunk_id} className="border-l-2 border-gold/40 pl-3 text-sm text-mist">
-                      <span className="mr-2 font-mono text-xs text-gold">{pages(p.page_start, p.page_end)}</span>{p.text.slice(0, 420)}{p.text.length > 420 ? "…" : ""}
+                      <span className="mr-2 font-mono text-xs text-gold">{d.doc_type === "statute" ? p.section : pages(p.page_start, p.page_end)}</span>{p.text.slice(0, 420)}{p.text.length > 420 ? "…" : ""}
                     </li>
                   ))}
                 </ul>

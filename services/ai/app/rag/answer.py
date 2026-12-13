@@ -4,28 +4,67 @@ from __future__ import annotations
 import re
 from collections.abc import AsyncIterator
 
+from ..bridge import bns_ipc
 from ..config import get_settings
 from ..pipeline import legal_refs
 from .llm import approx_tokens, get_llm
 from .retriever import Scope, filter_relevant, retrieve
+
+RULE4_GENERAL = ('Answer from the SOURCES first, with citations. If the SOURCES answer the question, stop after the cited '
+                 'answer: do NOT add any general part. Only if the SOURCES do not answer the question (or a specific part '
+                 'of it), say which part is not covered and then write a line that says exactly "General answer (not from '
+                 'the sources):" and answer only that part properly from your general knowledge, WITHOUT [S#] citations. '
+                 'Never present general knowledge as if it came from the SOURCES. If the SOURCES are unrelated to the '
+                 'question, do not describe or summarise them: say in one short sentence that the documents do not cover '
+                 'it, then give the general answer. For Indian criminal law, answer for the codes in force since 1 July '
+                 '2024 (BNS, BNSS, BSA) when the question is about current or new law. If you are not sure of an exact '
+                 'section number or case name in the general part, say so instead of guessing.')
+RULE4_STRICT = ('If the SOURCES do not contain enough information for the question (or for part of it), say exactly: '
+                '"The available sources do not contain sufficient information to answer this." for that part, and answer '
+                'the parts the SOURCES do support.')
 
 SYSTEM_PROMPT = """You are NyayaMitra, a legal research assistant for Indian advocates and judges.
 STRICT RULES:
 1. Answer ONLY from the numbered SOURCES provided. Do not use outside knowledge for facts, sections, case names or holdings.
 2. After every factual sentence, cite the supporting source(s) like [S1] or [S2][S4].
 3. Never invent judgments, citations, section numbers, dates, names or court decisions. If a section or case is not in the SOURCES, do not mention it.
-4. If the SOURCES do not contain enough information for the question (or for part of it), say exactly: "The available sources do not contain sufficient information to answer this." for that part, and answer the parts the SOURCES do support.
+4. {rule4}
 5. Be precise and concise. Use short paragraphs or bullet points. Quote short phrases verbatim when wording matters.
 6. Personal identifiers appear masked like [PHONE] or [AADHAAR]; never try to guess them.
-7. This is decision support, not legal advice or a judicial decision."""
+7. This is decision support, not legal advice or a judicial decision.
+8. When the SOURCES contain both a repealed provision (IPC, CrPC, Indian Evidence Act) and the provision in force since 1 July 2024 (BNS, BNSS, BSA), answer with the provision in force and mention the old one as its predecessor."""
 
-NO_EVIDENCE = ("The available sources do not contain sufficient information to answer this. "
-               "No sufficiently relevant passages were found in the documents in scope. "
-               "Try rephrasing, widening the search scope, or uploading the relevant document.")
+ABOUT_APP = """About NyāyaMitra 2.0 (the application you are part of): a legal research and case-intelligence platform for Indian
+advocates, judges and legal researchers, built as a final-year project (Department of AI & ML). It runs fully on the user's own
+machine, so case files never leave it: a local Llama 3.1 8B model (Ollama) writes answers; InLegal-SBERT embeddings in ChromaDB
+plus BM25 keyword search (hybrid, fused with reciprocal rank fusion) and a cross-encoder re-ranker find the relevant judgment
+passages; every answer cites the source page, and a verifier flags sections or citations that are not in the sources.
+Modules: case management, document intelligence (OCR with PaddleOCR, legal named-entity recognition, masking of personal data
+such as phone and Aadhaar numbers), AI workspace (document chat), legal research (search, Indian Kanoon import, Kannada/Hindi
+questions), BNS-IPC / BNSS-CrPC / BSA-IEA bridge for the July 2024 criminal codes, section recommender, citation graph,
+knowledge graph, timelines, judgment comparison, evidence management, outcome analytics, a judge workspace with
+assignment-based access, and anonymised knowledge exchange between advocates with conflict-of-interest checks."""
+
+GENERAL_PROMPT = f"""You are NyayaMitra, a helpful legal research assistant for Indian advocates, judges and law students.
+Answer the user's question properly and directly from your own knowledge. Be clear and concise; use short paragraphs or bullets.
+For Indian criminal law remember that from 1 July 2024 the BNS, BNSS and BSA replaced the IPC, CrPC and Indian Evidence Act.
+If you are not sure of an exact section number, case name or citation, say so instead of guessing; never invent citations.
+This is decision support, not legal advice.
+
+{ABOUT_APP}"""
+
+GENERAL_MARK = "General answer (not from the sources):"
+GENERAL_WARNING = ("Part of this answer is general knowledge, not taken from your documents. "
+                   "Verify section numbers and cases before relying on it.")
+GENERAL_ONLY_WARNING = ("No matching passages in the documents in scope, so this is a general answer from the model, "
+                        "not from your documents. Verify section numbers and cases before relying on it.")
 
 
 def _source_label(i: int, hit: dict) -> str:
     m = hit["meta"]
+    if m.get("doc_type") == "statute":
+        status = "in force" if m.get("in_force") else "repealed; replaced from 1 July 2024"
+        return f"[S{i}] {m.get('title')} (bare act text, {m.get('act_name')}, {status})"
     pages = f"p. {m.get('page_start')}" if m.get("page_start") == m.get("page_end") else f"pp. {m.get('page_start')}-{m.get('page_end')}"
     repo = "Case file" if m.get("repo") == "private" else "Public repository"
     sec = f", section: {m['section']}" if m.get("section") and m["section"] != "BODY" else ""
@@ -72,12 +111,66 @@ def _history_messages(history: list[dict] | None, max_tokens: int = 500) -> list
     return list(reversed(out))
 
 
-def build_messages(question: str, context: str, history: list[dict] | None, n_sources: int = 0) -> list[dict]:
+def build_messages(question: str, context: str, history: list[dict] | None, n_sources: int = 0,
+                   allow_general: bool = True) -> list[dict]:
     valid = "[S1]" if n_sources == 1 else f"[S1] to [S{n_sources}]"
-    user = (f"SOURCES:\n{context}\n\n---\nQUESTION: {question}\n\n"
-            f"Answer using only the SOURCES above, citing {valid} after each claim. There are exactly {n_sources} "
-            "source(s); never cite a number that is not listed. If the sources do not answer the question, say so.")
-    return [{"role": "system", "content": SYSTEM_PROMPT}, *_history_messages(history), {"role": "user", "content": user}]
+    if allow_general:
+        tail = (f"Answer using the SOURCES above, citing {valid} after each claim. There are exactly {n_sources} "
+                f"source(s); never cite a number that is not listed. If the sources do not answer the question, write "
+                f"\"{GENERAL_MARK}\" and answer it from general knowledge without citations.")
+        system = SYSTEM_PROMPT.format(rule4=RULE4_GENERAL) + "\n\n" + ABOUT_APP
+        facts = bridge_facts(question)
+        if facts:
+            system += ("\n\nVERIFIED section correspondences (old code -> code in force since 1 July 2024), for the general "
+                       "part only:\n" + facts)
+    else:  # strict mode (benchmarks): sources only, explicit abstention
+        tail = (f"Answer using only the SOURCES above, citing {valid} after each claim. There are exactly {n_sources} "
+                "source(s); never cite a number that is not listed. If the sources do not answer the question, say so.")
+        system = SYSTEM_PROMPT.format(rule4=RULE4_STRICT)
+    user = f"SOURCES:\n{context}\n\n---\nQUESTION: {question}\n\n{tail}"
+    return [{"role": "system", "content": system}, *_history_messages(history), {"role": "user", "content": user}]
+
+
+def bridge_facts(question: str, limit: int = 5) -> str:
+    """Rows of the curated BNS-IPC / BNSS-CrPC / BSA-IEA table relevant to the question (by section number or by
+    subject words), given to the model as verified facts so its general answer starts from the correct provisions."""
+    return "\n".join(f"- {r.get('old') or '(none)'} -> {r.get('new') or 'no corresponding provision'}: {r.get('subject', '')}"
+                     for r in bns_ipc.rows_for_question(question, limit))
+
+
+def build_general_messages(question: str, history: list[dict] | None) -> list[dict]:
+    facts = bridge_facts(question)
+    system = GENERAL_PROMPT + (
+        "\n\nVERIFIED section correspondences (old code -> code in force since 1 July 2024) relevant to this question. "
+        "Use these exact numbers; the old codes (IPC, CrPC, Indian Evidence Act) are repealed for new cases:\n" + facts
+        if facts else "")
+    return [{"role": "system", "content": system}, *_history_messages(history), {"role": "user", "content": question}]
+
+
+_MARK_RE = re.compile(r"\**\s*general answer\s*\(not from the sources\)\s*:?\s*\**\s*:?", re.I)
+
+
+def split_general(answer: str) -> tuple[str, str]:
+    """(part grounded in the sources, part the model answered from general knowledge)."""
+    m = _MARK_RE.search(answer)
+    return (answer, "") if not m else (answer[: m.start()].strip(), answer[m.end():].strip())
+
+
+_GAP = re.compile(r"\b(do(?:es)?\s+not|don't|doesn't|did\s+not)\s+(contain|cover|mention|address|specify|provide|discuss|"
+                  r"state|say|answer|include)|\bnot\s+(found|mentioned|available|specified|covered|addressed)\s+in\b|"
+                  r"\bno\s+(information|mention)\b|sufficient information", re.I)
+
+
+def keep_general(grounded: str) -> bool:
+    """Keep the model's general-knowledge part only when the sources did not answer: nothing was cited, or the cited
+    part itself says something is not covered. Measured on Llama 3.1 8B: even with a full cited answer it appended a
+    vague 'General answer' paragraph, which is exactly the unverified text the answer should not carry."""
+    return not _CITE.search(grounded) or bool(_GAP.search(grounded))
+
+
+def finalize(text: str) -> str:
+    grounded, general = split_general(text)
+    return grounded if general and not keep_general(grounded) else text
 
 
 _SENT = re.compile(r"(?<=[.!?])\s+(?=[A-Z\[\(\"'•\-\d])|\n+")
@@ -101,6 +194,43 @@ def _segments(text: str) -> list[str]:
 
 
 def verify_answer(answer: str, sources: list[dict]) -> dict:
+    """Checks the part of the answer that claims to come from the sources. Text after the general-knowledge marker is
+    not held to the sources; it is reported (general=True) so the UI can label it."""
+    answer, general_part = split_general(answer)
+    v = _verify_grounded(answer, sources)
+    if general_part:
+        v["general"] = True
+        v["warnings"] = [w for w in v["warnings"] if not w.startswith(("Answer contains no source citations", "Low groundedness"))]
+        v["warnings"].append(GENERAL_WARNING)
+        v["warnings"] += code_update_notes(general_part)
+        if not v["cited_sources"]:
+            v["confidence"] = "general"
+    return v
+
+
+def code_update_notes(text: str) -> list[str]:
+    """The model's general knowledge often uses pre-2024 section numbers (measured: it answered CrPC 438 -> 'BNSS 79';
+    the correct section is BNSS 482). Check every IPC / CrPC / IEA section the general answer mentions against the
+    curated, source-checked bridge table and tell the user the provision now in force."""
+    notes, seen = [], set()
+    for ref in legal_refs.extract_sections(text):
+        key = ref.key()
+        if ref.statute not in ("IPC", "CrPC", "IEA") or key in seen:
+            continue
+        seen.add(key)
+        rows = [r for r in bns_ipc.lookup(key) if r.get("direction") == "old→new"]
+        if not rows:
+            continue
+        r = rows[0]
+        subject = f" ({r['subject']})" if r.get("subject") else ""
+        if r.get("new"):
+            notes.append(f"Code update: {key}{subject} is now {r['new']}, in force from 1 July 2024 (NyāyaMitra bridge table).")
+        else:
+            notes.append(f"Code update: {key}{subject} has no corresponding provision in the new code from 1 July 2024 (NyāyaMitra bridge table).")
+    return notes
+
+
+def _verify_grounded(answer: str, sources: list[dict]) -> dict:
     n = len(sources)
     cited = [int(x) for x in _CITE.findall(answer)]
     invalid = sorted({c for c in cited if c < 1 or c > n})
@@ -229,76 +359,86 @@ _GREETING = re.compile(
     r"^(hi+|hello+|hey+|hii+|namaste|namaskara|namaskar|ನಮಸ್ಕಾರ|good\s+(morning|afternoon|evening)|yo|greetings)\b", re.I)
 _THANKS = re.compile(r"^(thanks?|thank\s+you|thx|ty|ok(ay)?|great|cool|got\s+it|ಧನ್ಯವಾದ)\b", re.I)
 _HELP = re.compile(r"^(help|what\s+can\s+you\s+do|how\s+(do|does)\s+(this|it|you)\s+work|who\s+are\s+you)\b", re.I)
+_ABOUT_APP = re.compile(r"\b(this|your)\s+(project|app|application|platform|tool|software|website)\b|\bnyaya\s*mitra\b|\bnyāyamitra\b", re.I)
 _CONVERSATIONAL_VERIFICATION = {"groundedness": None, "cited_sources": [], "invalid_citations": [], "unsupported_sections": [],
                                 "unsupported_citations": [], "refused": False, "partial_refusal": False, "warnings": [],
                                 "confidence": "conversational"}
 
-HELP_TEXT = (
-    "I answer questions **only from the documents in this conversation's scope**, and every statement cites its "
-    "source page like [S1]. Ask something specific about the record, for example:\n"
-    "- What are the allegations against accused no. 2, and on which pages?\n"
-    "- Which sections of the BNS / IPC are invoked, and what are the corresponding old/new provisions?\n"
-    "- What did the court hold on the question of bail, and why?\n"
-    "- Summarise the prosecution's evidence against the petitioner.\n"
-    "If the documents don't contain the answer, I'll say so rather than guess."
-)
 
-
-def small_talk(question: str) -> str | None:
-    """Greetings, thanks and 'what can you do' messages carry no legal question, so retrieval would only
-    produce a confusing 'no evidence' reply. Answer them with usage guidance instead (no legal content)."""
+def is_conversational(question: str) -> bool:
+    """Greetings, thanks, 'what can you do' and questions about NyāyaMitra itself: searching the documents for these
+    only finds accidental word matches, so the model answers them directly (no retrieval). Not a fixed reply."""
     q = " ".join(question.strip().split())
+    if _ABOUT_APP.search(q) and not re.search(r"\b(judgment|fir|accused|petitioner|section|court|bail)\b", q, re.I):
+        return True
     if len(q.split()) > 6 or re.search(r"\d|section|ipc|bns|crpc|bnss|bail|fir|court|case|accused", q, re.I):
-        return None
-    if _GREETING.match(q):
-        return "Hello! " + HELP_TEXT
-    if _HELP.match(q):
-        return HELP_TEXT
-    if _THANKS.match(q):
-        return "You're welcome. Ask another question about the record whenever you're ready."
-    return None
+        return False
+    return bool(_GREETING.match(q) or _HELP.match(q) or _THANKS.match(q))
 
 
-async def answer(question: str, scope: Scope, history: list[dict] | None = None, model: str | None = None) -> dict:
-    reply = small_talk(question)
-    if reply:
-        return {"answer": reply, "sources": [], "verification": _CONVERSATIONAL_VERIFICATION, "diagnostics": {}, "llm": None}
-    prep = prepare(question, scope)
+def _general_verification(question: str, text: str) -> dict:
+    if is_conversational(question):
+        return _CONVERSATIONAL_VERIFICATION
+    return {**_CONVERSATIONAL_VERIFICATION, "general": True, "confidence": "general",
+            "warnings": [GENERAL_ONLY_WARNING, *code_update_notes(text)]}
+
+
+async def answer(question: str, scope: Scope, history: list[dict] | None = None, model: str | None = None,
+                 allow_general: bool = True) -> dict:
+    prep = {"hits": [], "diagnostics": {}} if (allow_general and is_conversational(question)) else prepare(question, scope)
     sources = [_source_payload(i + 1, h) for i, h in enumerate(prep["hits"])]
-    if not prep["hits"]:
-        return {"answer": NO_EVIDENCE, "sources": [], "verification": verify_answer(NO_EVIDENCE, []),
-                "diagnostics": prep["diagnostics"], "llm": None}
     llm = get_llm(model)
-    out = await llm.chat(build_messages(question, prep["context"], history, len(prep["hits"])))
-    text = out.pop("text").strip()
+    if not prep["hits"]:
+        if not allow_general:
+            text = "The available sources do not contain sufficient information to answer this."
+            return {"answer": text, "sources": [], "verification": verify_answer(text, []),
+                    "diagnostics": prep["diagnostics"], "llm": None}
+        out = await llm.chat(build_general_messages(question, history))
+        text = out.pop("text").strip()
+        return {"answer": text, "sources": [], "verification": _general_verification(question, text),
+                "diagnostics": prep["diagnostics"], "llm": out}
+    out = await llm.chat(build_messages(question, prep["context"], history, len(prep["hits"]), allow_general))
+    text = finalize(out.pop("text").strip())
     return {"answer": text, "sources": sources, "verification": verify_answer(text, prep["hits"]),
             "diagnostics": prep["diagnostics"], "llm": out}
 
 
 async def answer_stream(question: str, scope: Scope, history: list[dict] | None = None,
                         model: str | None = None) -> AsyncIterator[dict]:
-    reply = small_talk(question)
-    if reply:
-        yield {"type": "sources", "sources": [], "diagnostics": {}}
-        yield {"type": "token", "text": reply}
-        yield {"type": "verification", "verification": _CONVERSATIONAL_VERIFICATION}
-        yield {"type": "done", "model": None}
-        return
-    prep = prepare(question, scope)
+    prep = {"hits": [], "diagnostics": {}} if is_conversational(question) else prepare(question, scope)
     sources = [_source_payload(i + 1, h) for i, h in enumerate(prep["hits"])]
     yield {"type": "sources", "sources": sources, "diagnostics": prep["diagnostics"]}
     if not prep["hits"]:
-        yield {"type": "token", "text": NO_EVIDENCE}
-        yield {"type": "verification", "verification": verify_answer(NO_EVIDENCE, [])}
-        yield {"type": "done", "model": None}
+        done_evt, gbuf = None, []
+        async for evt in get_llm(model).stream(build_general_messages(question, history)):
+            if evt["type"] == "token":
+                gbuf.append(evt["text"])
+                yield evt
+            else:
+                done_evt = evt
+        yield {"type": "verification", "verification": _general_verification(question, "".join(gbuf))}
+        yield done_evt or {"type": "done"}
         return
     buf = []
     done_evt = None
+    # Tokens are sent with a short hold-back so that, if the model starts a general-knowledge part after a fully cited
+    # answer, that part can be withheld (finalize) before any of it reaches the screen.
+    HOLD = 60
+    sent = 0
+    held = False
     async for evt in get_llm(model).stream(build_messages(question, prep["context"], history, len(prep["hits"]))):
-        if evt["type"] == "token":
-            buf.append(evt["text"])
-            yield evt
-        else:
+        if evt["type"] != "token":
             done_evt = evt
-    yield {"type": "verification", "verification": verify_answer("".join(buf), prep["hits"])}
+            continue
+        buf.append(evt["text"])
+        full = "".join(buf)
+        if not held and _MARK_RE.search(full):
+            held = True  # decide at the end whether the general part is kept
+        if not held and len(full) - sent > HOLD:
+            yield {"type": "token", "text": full[sent: len(full) - HOLD]}
+            sent = len(full) - HOLD
+    text = finalize("".join(buf))
+    if len(text) > sent:
+        yield {"type": "token", "text": text[sent:]}
+    yield {"type": "verification", "verification": verify_answer(text, prep["hits"])}
     yield done_evt or {"type": "done"}

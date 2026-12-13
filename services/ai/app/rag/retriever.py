@@ -48,9 +48,21 @@ def _bm25_for(coll: str, where: dict | None):
     now = time.time()
     with _bm25_lock:
         hit = _bm25_cache.get(key)
-        if hit and now - hit[0] < _BM25_TTL:
+        # the statutes collection is read-only reference text: its index never goes stale
+        if hit and (coll == vector.STATUTES or now - hit[0] < _BM25_TTL):
             return hit[1:]
-    got = vector.get_scoped(coll, where, limit=_BM25_MAX_DOCS)
+    if coll == vector.STATUTES:  # ~60k rows: page through (one large get exceeds SQLite's variable limit)
+        got = {"ids": [], "documents": [], "metadatas": []}
+        c, off, page = vector.collection(coll), 0, 5000
+        while True:
+            part = c.get(where=where, limit=page, offset=off, include=["documents", "metadatas"])
+            for k in got:
+                got[k] += part[k]
+            if len(part["ids"]) < page:
+                break
+            off += page
+    else:
+        got = vector.get_scoped(coll, where, limit=_BM25_MAX_DOCS)
     if not got["ids"]:
         return None
     corpus = [tokenize(t) for t in got["documents"]]
@@ -59,6 +71,16 @@ def _bm25_for(coll: str, where: dict | None):
     with _bm25_lock:
         _bm25_cache[key] = entry
     return entry[1:]
+
+
+def warm_statutes() -> int:
+    """Build the keyword index of the statutes collection (about 60k sections) once at start-up."""
+    n = 0
+    for coll, where in _targets(Scope(include_public=True, include_private=False)):
+        if coll == vector.STATUTES:
+            got = _bm25_for(coll, where)
+            n = len(got[1]) if got else 0
+    return n
 
 
 def _targets(scope: Scope) -> list[tuple[str, dict | None]]:
@@ -76,7 +98,96 @@ def _targets(scope: Scope) -> list[tuple[str, dict | None]]:
         if not scope.include_unapproved_public:
             pf["approved"] = True
         t.append((vector.PUBLIC, vector.build_where(vector.PUBLIC, None, None, scope.doc_ids, pf)))
+        if not scope.doc_ids:  # statute sections answer "which section / what punishment" questions
+            t.append((vector.STATUTES, vector.build_where(vector.STATUTES, None, None, None, pf)))
     return t
+
+
+_SEC = re.compile(r"^(IPC|CrPC|IEA|BNS|BNSS|BSA)\s+([0-9]+[A-Z]*)", re.I)
+
+
+def statute_lookup(query: str, where: dict | None, per_section: int = 2, cap: int = 12) -> list[dict]:
+    """Fetch the exact statute sections a question is about, so they are verified against the bare-act text instead
+    of depending on search ranking. Sections come from (a) section numbers named in the question and (b) the curated
+    BNS-IPC bridge rows whose subject matches the question (e.g. 'murder' -> IPC 302 / BNS 103), both old and new code.
+    Measured: for 'punishment for murder under the new criminal law', BM25 ranked BNS 103 11th among statutes and the
+    dense model not in the top 60, so it never reached the re-ranker."""
+    from ..bridge import bns_ipc
+    from ..pipeline.legal_refs import extract_sections
+
+    keys = [r.key() for r in extract_sections(query)]
+    for row in bns_ipc.rows_for_question(query, limit=3):
+        keys += [k for k in (row.get("old"), row.get("new")) if k]
+    out, seen = [], set()
+    for k in keys:
+        m = _SEC.match(k)
+        if not m or (m.group(1).upper(), m.group(2)) in seen:
+            continue
+        act = {"CRPC": "CrPC"}.get(m.group(1).upper(), m.group(1).upper())
+        seen.add((m.group(1).upper(), m.group(2)))
+        clauses = [{"act": {"$eq": act}}, {"section_no": {"$eq": m.group(2)}}] + ([where] if where else [])
+        got = vector.get_scoped(vector.STATUTES, {"$and": clauses}, limit=per_section)
+        for cid, doc, meta in zip(got["ids"], got["documents"], got["metadatas"]):
+            out.append({"id": cid, "text": doc, "meta": meta, "dense_score": None, "collection": vector.STATUTES,
+                        "rrf": 0.0, "lookup": True})
+        if len(out) >= cap:
+            break
+    have = {h["id"] for h in out}
+    out += [h for h in act_scoped_search(query, where) if h["id"] not in have]
+    return out[: cap + 4]
+
+
+_GENERIC = set("""punishment punishments penalty penalties section sections act acts law laws india indian under what which
+tell about that this there with from code ipc bns bnss crpc evidence sanhita offence offences provision provisions new
+old rules rule give explain amendment amended state central government""".split())
+
+
+def act_scoped_search(query: str, where: dict | None, top: int = 4) -> list[dict]:
+    """When the question names the subject of an Act ('land acquisition', 'motor vehicles', 'consumer protection'),
+    search inside that Act for the rest of the question, so its operative sections (e.g. the penalty chapter) are found.
+    Measured: for 'land acquisition ... punishment', the whole-corpus search returned general and state land-ceiling
+    sections but not Sections 84-85 (penalties) of the 2013 Land Acquisition Act."""
+    words = {w for w in re.findall(r"[a-z]{4,}", query.lower()) if w not in _GENERIC}
+    if not words:
+        return []
+    got = _bm25_for(vector.STATUTES, where)
+    if not got:
+        return []
+    model, ids, docs, metas = got
+    acts: dict[str, tuple[int, str]] = {}
+    for m in metas:
+        name = m.get("act_name") or ""
+        if name in acts:
+            continue
+        tw = set(re.findall(r"[a-z]{4,}", name.lower()))
+        hit = len(words & tw)
+        if hit:
+            acts[name] = (hit, name)
+    if not acts:
+        return []
+    best = max(h for h, _ in acts.values())
+    if best < 2 and len(words) > 1:
+        return []  # one shared word ("land") is too weak to pick an Act
+    size: dict[str, int] = {}
+    for m in metas:
+        n = m.get("act_name")
+        if n in acts and acts[n][0] == best:
+            size[n] = size.get(n, 0) + 1
+    # the principal Act (most sections) before small amending Acts with the same words in their title
+    chosen = sorted(size, key=lambda n: -size[n])[:1]
+    scores = model.get_scores(tokenize(query))
+    wants_penalty = bool(re.search(r"punish|penalt|offen|fine|imprison|jail|sentence", query, re.I))
+    pen = re.compile(r"punish|penalt|offen", re.I)
+
+    def score(i):
+        m = metas[i]
+        bonus = 6.0 if wants_penalty and (pen.search(m.get("heading", "")) or pen.search(m.get("chapter", ""))) else 0.0
+        return scores[i] + bonus
+
+    idx = [i for i, m in enumerate(metas) if m.get("act_name") in chosen]
+    idx.sort(key=lambda i: -score(i))
+    return [{"id": ids[i], "text": docs[i], "meta": metas[i], "dense_score": None, "collection": vector.STATUTES,
+             "rrf": 0.0, "lookup": True} for i in idx[:top]]
 
 
 def retrieve(query: str, scope: Scope, top_k: int = 6, candidate_k: int = 30, use_rerank: bool = True) -> dict:
@@ -115,6 +226,10 @@ def retrieve(query: str, scope: Scope, top_k: int = 6, candidate_k: int = 30, us
             rrf += 1 / (60 + sparse_ranks[key])
         hit["rrf"] = rrf
     cands = sorted(pool.values(), key=lambda h: -h["rrf"])[: max(candidate_k, top_k)]
+    statute_where = next((w for c, w in _targets(scope) if c == vector.STATUTES), "none")
+    if statute_where != "none":
+        have = {h["id"] for h in cands}
+        cands += [h for h in statute_lookup(query, statute_where) if h["id"] not in have]
     rr = reranker.rerank(query, [c["text"] for c in cands]) if (use_rerank and cands) else None
     if rr is not None:
         for c, s in zip(cands, rr):

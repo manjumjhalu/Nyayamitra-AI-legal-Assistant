@@ -41,7 +41,8 @@ async def _warmup():
         try:
             for name, fn in (("embedder", lambda: embedder.embed(["warmup"])),
                              ("reranker", lambda: reranker.rerank("warmup", ["warmup"])),
-                             ("ocr", ocr.paddle_available)):
+                             ("ocr", ocr.paddle_available),
+                             ("statutes", lambda: __import__("app.rag.retriever", fromlist=["warm_statutes"]).warm_statutes())):
                 fn()
                 WARMUP["loaded"].append(name)
             WARMUP["state"] = "ready"

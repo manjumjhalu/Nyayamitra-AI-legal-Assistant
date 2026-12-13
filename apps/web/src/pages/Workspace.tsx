@@ -7,6 +7,7 @@ import { api, streamSSE } from "../lib/api";
 import { DOC_TYPE_LABEL, cx, fmtDateTime, pages } from "../lib/format";
 
 interface Source { ref: string; doc_id: string; title: string; repo: string; page_start: number; page_end: number; section?: string; text: string; doc_type?: string; scores?: any; source?: string; source_url?: string; decision_date?: string; case_number?: string; court?: string; year?: number; para_start?: number; para_end?: number }
+const loc = (s: Source) => (s.doc_type === "statute" ? s.section ?? "" : pages(s.page_start, s.page_end));
 const isIk = (s: Source) => (s.source ?? "").startsWith("Indian Kanoon");
 const paras = (s: Source) => (s.para_start ? ` · para ${s.para_start}${s.para_end && s.para_end !== s.para_start ? `–${s.para_end}` : ""}` : "");
 function SourceMeta({ s }: { s: Source }) {
@@ -49,11 +50,10 @@ function Verification({ v }: { v: any }) {
   if (!v || v.confidence === "conversational") return null;
   if (v.confidence === "abstained")
     return <div className="mt-3"><span className="chip"><ShieldCheck className="h-3 w-3 text-verdict" /> No relevant evidence in scope: declined to answer rather than guess</span></div>;
-  const color = v.confidence === "high" ? "text-verdict border-verdict/40" : v.confidence === "medium" ? "text-caution border-caution/40" : "text-alarm border-alarm/40";
   return (
     <div className="mt-3 space-y-2">
       <div className="flex flex-wrap items-center gap-2 text-[0.7rem]">
-        <span className={cx("chip", color)}><ShieldCheck className="h-3 w-3" /> groundedness {Math.round(v.groundedness * 100)}% · {v.confidence}</span>
+        {v.general && <span className="chip text-caution border-caution/40">{v.cited_sources?.length ? "partly general knowledge" : "general answer · not from your documents"}</span>}
         {v.cited_sources?.length > 0 && <span className="chip">cites {v.cited_sources.map((s: number) => `S${s}`).join(", ")}</span>}
         {v.refused && <span className="chip">insufficient evidence declared</span>}
       </div>
@@ -192,7 +192,7 @@ export default function Workspace() {
                       {m.sources.map((s) => (
                         <button key={s.ref} onClick={() => setActive({ msg: i, ref: s.ref })}
                           className={cx("chip hover:border-gold/50", active?.msg === i && active.ref === s.ref && "chip-gold")}>
-                          <span className="font-mono text-gold">{s.ref}</span> {s.title.slice(0, 28)} · {pages(s.page_start, s.page_end)}{paras(s)}
+                          <span className="font-mono text-gold">{s.ref}</span> {s.title.slice(0, 28)} · {loc(s)}{paras(s)}
                         </button>
                       ))}
                     </div>
@@ -227,13 +227,19 @@ export default function Workspace() {
         {activeSource ? (
           <>
             <div className="flex items-center justify-between gap-3 border-b hairline px-4 py-2.5">
-              <div className="min-w-0"><div className="eyebrow">{activeSource.ref} · {pages(activeSource.page_start, activeSource.page_end)}{paras(activeSource)}</div>
-                <Link to={`/app/documents/${activeSource.doc_id}`} className="block truncate text-sm hover:text-gold-soft">{activeSource.title}</Link>
+              <div className="min-w-0"><div className="eyebrow">{activeSource.ref} · {loc(activeSource)}{paras(activeSource)}</div>
+                {activeSource.doc_type === "statute"
+                  ? <div className="truncate text-sm">{activeSource.title}</div>
+                  : <Link to={`/app/documents/${activeSource.doc_id}`} className="block truncate text-sm hover:text-gold-soft">{activeSource.title}</Link>}
                 <SourceMeta s={activeSource} /></div>
               <button className="text-xs text-mist hover:text-ivory" onClick={() => setActive(null)}>All sources</button>
             </div>
+            {activeSource.doc_type === "statute" ? (
+              <div className="flex-1 overflow-auto whitespace-pre-wrap px-4 py-3 text-[0.85rem] leading-relaxed text-ivory/90 scroll-thin">{activeSource.text}</div>
+            ) : (<>
             <div className="max-h-48 overflow-auto border-b hairline bg-gold/[0.04] px-4 py-3 text-[0.8rem] leading-relaxed text-ivory/85 scroll-thin">{activeSource.text}</div>
             <div className="min-h-[420px] flex-1"><PdfViewer key={activeSource.doc_id} docId={activeSource.doc_id} mime="application/pdf" page={activeSource.page_start} highlight={activeSource.text} /></div>
+            </>)}
           </>
         ) : (
           <>
@@ -243,7 +249,7 @@ export default function Workspace() {
               {panelSources.map((s) => (
                 <li key={s.ref}>
                   <button onClick={() => setActive({ msg: msgs.indexOf(lastWithSources!), ref: s.ref })} className="w-full rounded-xl border hairline p-3 text-left transition-colors hover:border-gold/40">
-                    <div className="flex items-center justify-between gap-2 text-xs"><span className="font-mono text-gold">{s.ref}</span><span className="text-dim">{pages(s.page_start, s.page_end)}{s.scores?.rerank != null ? ` · rr ${Number(s.scores.rerank).toFixed(2)}` : ""}</span></div>
+                    <div className="flex items-center justify-between gap-2 text-xs"><span className="font-mono text-gold">{s.ref}</span><span className="text-dim">{loc(s)}{s.scores?.rerank != null ? ` · rr ${Number(s.scores.rerank).toFixed(2)}` : ""}</span></div>
                     <div className="mt-1 flex items-center gap-1.5 truncate text-sm"><FileText className="h-3.5 w-3.5 shrink-0 text-gold/60" />{s.title}</div>
                     <SourceMeta s={s} />
                     <div className="text-[0.65rem] text-dim">{isIk(s) ? "via IndianKanoon · " : ""}{s.repo === "public" ? "Public repository" : "Case file"}{s.doc_type ? ` · ${DOC_TYPE_LABEL[s.doc_type] ?? s.doc_type}` : ""}{s.section && s.section !== "BODY" ? ` · ${s.section}` : ""}</div>
